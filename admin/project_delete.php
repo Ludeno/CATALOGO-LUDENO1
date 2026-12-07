@@ -1,0 +1,1 @@
+<?php require_once __DIR__ . '/../includes/auth.php'; require_login(); if($_SERVER['REQUEST_METHOD']!=='POST') redirect('index.php'); check_csrf(); $q=db()->prepare('DELETE FROM projects WHERE id=?'); $q->execute([(int)($_POST['id']??0)]); flash('success','Proyecto eliminado.'); redirect('index.php');

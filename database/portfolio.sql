@@ -1,0 +1,122 @@
+-- Base de datos del catálogo digital Lúdeno
+-- Usuario inicial: karen | Contraseña inicial: 123
+
+CREATE DATABASE IF NOT EXISTS portfolio_db
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE portfolio_db;
+SET NAMES utf8mb4;
+
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(80) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE categories (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE,
+  slug VARCHAR(90) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE projects (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_id INT UNSIGNED NULL,
+  title VARCHAR(150) NOT NULL,
+  slug VARCHAR(180) NOT NULL UNIQUE,
+  room VARCHAR(100) NOT NULL DEFAULT 'Cocina',
+  short_description VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  image_url VARCHAR(500) NOT NULL,
+  proposal_one_url VARCHAR(500) NULL,
+  proposal_two_url VARCHAR(500) NULL,
+  project_url VARCHAR(500) NULL,
+  technologies VARCHAR(255) NULL,
+  price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  currency VARCHAR(10) NOT NULL DEFAULT 'Bs',
+  featured TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_project_category
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(160) NOT NULL,
+  subject VARCHAR(180) NOT NULL,
+  message TEXT NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Hash BCrypt de la contraseña: 123
+INSERT INTO users (username, password, full_name) VALUES
+('karen', '$2y$10$Wb/SsSM7UYazLN103BXOLehv0GpiDCPh5a.keAR7jJ9/QSqjIJtpC', 'Karen');
+
+INSERT INTO categories (name, slug) VALUES
+('Cocinas', 'cocinas'),
+('Salas', 'salas'),
+('Dormitorios', 'dormitorios'),
+('Muebles especiales', 'muebles-especiales');
+
+INSERT INTO projects (
+  category_id, title, slug, room, short_description, description,
+  image_url, proposal_one_url, proposal_two_url, technologies,
+  price, currency, featured
+) VALUES
+(
+  1, 'Mueble de cocina América', 'mueble-cocina-america', 'Cocina',
+  'Diseño de mueble de cocina con acabados cálidos.',
+  'Propuesta de diseño para cocina América, comparando el estado actual con dos alternativas de acabado.',
+  'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1000&q=85',
+  'Melamina, iluminación LED', 2350, 'Bs', 1
+),
+(
+  1, 'Cocina área de bar', 'cocina-area-bar', 'Área de bar',
+  'Mueble de cocina para área de bar.',
+  'Propuesta funcional para aprovechar el área de bar con almacenamiento y una barra integrada.',
+  'https://images.unsplash.com/photo-1556912167-f556f1f39fdf?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1000&q=85',
+  'Melamina, granito', 1050, 'Bs', 1
+),
+(
+  2, 'Mueble esquinero para sala', 'mueble-esquinero-sala', 'Sala',
+  'Mueble esquinero para planta baja.',
+  'Diseño de mueble esquinero con nichos decorativos e iluminación cálida.',
+  'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1617104678098-de229db51175?auto=format&fit=crop&w=1000&q=85',
+  'MDF, madera, LED', 1950, 'Bs', 1
+),
+(
+  1, 'Despensa de cocina', 'despensa-cocina', 'Cocina',
+  'Diseño de despensa para planta baja.',
+  'Organización completa para despensa con módulos de almacenamiento de fácil acceso.',
+  'https://images.unsplash.com/photo-1556912173-3bb406ef7e77?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1556912167-f556f1f39fdf?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1000&q=85',
+  'Melamina', 7380, 'Bs', 0
+),
+(
+  3, 'Mueble para TV moderno', 'mueble-tv-moderno', 'Sala',
+  'Diseño para TV moderno para planta baja.',
+  'Centro de entretenimiento con almacenamiento, panel decorativo e iluminación indirecta.',
+  'https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1000&q=85',
+  'MDF, madera, LED', 2950, 'Bs', 0
+);
