@@ -18,6 +18,7 @@ body {
   background: var(--cream);
   color: var(--ink);
   line-height: 1.6;
+  padding-bottom: 86px;
 }
 
 a,
@@ -605,19 +606,28 @@ h2 em {
 }
 
 .site-footer {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
-  justify-items: center;
-  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: stretch;
+  gap: 24px;
   border-top: 1px solid rgba(255, 255, 255, .08);
-  padding: 35px 24px;
+  padding: 12px max(24px, calc((100% - 1240px) / 2));
   background: #123536;
   color: #c4d2ce;
   text-align: center;
+  box-shadow: 0 -8px 28px rgba(23, 61, 62, .12);
 }
 
 .site-footer .brand {
   color: var(--white);
   font-size: 1.45rem;
+  white-space: nowrap;
 }
 
 .site-footer p {
@@ -625,12 +635,15 @@ h2 em {
   color: #d9e3df;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1rem;
+  text-align: center;
 }
 
 .site-footer > span {
   color: #92aaa4;
   font-size: .7rem;
   letter-spacing: .3px;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .auth-page {
@@ -901,6 +914,15 @@ tbody tr:hover {
   width: 100%;
 }
 
+.field-hint {
+  display: block;
+  color: #74827f;
+  font-size: .68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
 .form-grid {
   min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -972,6 +994,34 @@ tbody tr:hover {
 }
 
 @media (max-width: 850px) {
+  body {
+    padding-bottom: 86px;
+  }
+
+  .site-footer {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 18px;
+    padding: 9px 20px;
+  }
+
+  .site-footer .brand {
+    grid-row: 1 / span 2;
+    font-size: 1.2rem;
+  }
+
+  .site-footer p,
+  .site-footer > span {
+    text-align: left;
+  }
+
+  .site-footer p {
+    font-size: .85rem;
+  }
+
+  .site-footer > span {
+    font-size: .62rem;
+  }
+
   .nav-links a.nav-admin {
     display: inline-flex;
   }
@@ -1019,6 +1069,35 @@ tbody tr:hover {
 }
 
 @media (max-width: 700px) {
+  body {
+    padding-bottom: 96px;
+  }
+
+  .site-footer {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 1px;
+    padding: 7px 14px;
+  }
+
+  .site-footer .brand {
+    grid-row: auto;
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  .site-footer p {
+    font-size: .76rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .site-footer > span {
+    font-size: .58rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+
   .navbar {
     height: 70px;
     padding-inline: 18px;
@@ -1210,9 +1289,6 @@ tbody tr:hover {
     padding: 20px;
   }
 
-  .site-footer {
-    padding-block: 30px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

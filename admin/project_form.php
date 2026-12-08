@@ -90,4 +90,101 @@ $title = $id ? 'Editar propuesta' : 'Nueva propuesta';
 $base = '../';
 include __DIR__ . '/../includes/header.php';
 ?>
-<div class="admin-layout"><aside><a class="brand" href="../index.php">Lúdeno<span class="dot">.</span></a><p class="eyebrow">ADMINISTRACIÓN</p><a class="side-link active" href="index.php">▦ Propuestas</a><a class="side-link" href="logout.php">↪ Cerrar sesión</a></aside><section class="admin-content"><div class="public-links"><div><strong>Vista para el cliente</strong><span>Comparte solamente el catálogo público, no el panel administrativo.</span></div><a href="../index.php#catalogo" target="_blank">Ver catálogo público ↗</a><?php if ($id): ?><a href="../detail.php?id=<?= $id ?>" target="_blank">Ver esta propuesta ↗</a><?php endif; ?></div><a class="back" href="index.php">← Volver al catálogo</a><h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1><form class="admin-form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><div class="form-grid"><label>Título *<input name="title" value="<?= e($project['title']) ?>" required></label><label>Slug *<input name="slug" value="<?= e($project['slug']) ?>" required></label><label>Ambiente<input name="room" value="<?= e($project['room']) ?>"></label><label>Categoría<select name="category_id"><option value="">Sin categoría</option><?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>" <?= $project['category_id'] == $category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option><?php endforeach; ?></select></label><label>Precio en Bs<input type="number" step="0.01" name="price" value="<?= e((string)$project['price']) ?>"></label><label>Moneda<input name="currency" value="<?= e($project['currency']) ?>"></label></div><label>Descripción corta *<input name="short_description" value="<?= e($project['short_description']) ?>" required></label><label>Descripción completa *<textarea name="description" rows="4" required><?= e($project['description']) ?></textarea></label><div class="image-upload-grid"><label>Estado actual *<input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= !$project['image_url'] ? 'required' : '' ?>><?php if ($project['image_url']): ?><img class="upload-preview" src="<?= e($project['image_url']) ?>" alt="Estado actual"><input type="hidden" name="image_url" value="<?= e($project['image_url']) ?>"><?php endif; ?></label><label>Propuesta 01<input type="file" name="proposal_one_file" accept="image/jpeg,image/png,image/webp,image/gif"><?php if ($project['proposal_one_url']): ?><img class="upload-preview" src="<?= e($project['proposal_one_url']) ?>" alt="Propuesta 01"><input type="hidden" name="proposal_one_url" value="<?= e($project['proposal_one_url']) ?>"><?php endif; ?></label><label>Propuesta 02<input type="file" name="proposal_two_file" accept="image/jpeg,image/png,image/webp,image/gif"><?php if ($project['proposal_two_url']): ?><img class="upload-preview" src="<?= e($project['proposal_two_url']) ?>" alt="Propuesta 02"><input type="hidden" name="proposal_two_url" value="<?= e($project['proposal_two_url']) ?>"><?php endif; ?></label></div><label>Materiales / tecnologías<input name="technologies" value="<?= e($project['technologies']) ?>"></label><label class="check"><input type="checkbox" name="featured" <?= $project['featured'] ? 'checked' : '' ?>> Mostrar como destacado</label><button class="catalog-button" type="submit">GUARDAR PROPUESTA ↗</button></form></section></div><?php include __DIR__ . '/../includes/footer.php'; ?>
+<div class="admin-layout">
+    <aside>
+        <a class="brand" href="../index.php">Lúdeno<span class="dot">.</span></a>
+        <p class="eyebrow">ADMINISTRACIÓN</p>
+        <a class="side-link active" href="index.php">▦ Propuestas</a>
+        <a class="side-link" href="logout.php">↪ Cerrar sesión</a>
+    </aside>
+    <section class="admin-content">
+        <div class="public-links">
+            <div>
+                <strong>Vista para el cliente</strong>
+                <span>Comparte solamente el catálogo público, no el panel administrativo.</span>
+            </div>
+            <a href="../index.php#catalogo" target="_blank">Ver catálogo público ↗</a>
+            <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
+        </div>
+        <a class="back" href="index.php">← Volver al catálogo</a>
+        <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>
+        <form class="admin-form" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <div class="form-grid">
+                <label>Título *
+                    <input name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna con isla" required>
+                    <small class="field-hint">Escribe un nombre breve y fácil de reconocer.</small>
+                </label>
+                <label>Slug *
+                    <input name="slug" value="<?= e($project['slug']) ?>" placeholder="cocina-moderna-con-isla" required>
+                    <small class="field-hint">Se usa en el enlace; escribe en minúsculas y separa con guiones.</small>
+                </label>
+                <label>Ambiente
+                    <input name="room" value="<?= e($project['room']) ?>" placeholder="Ej.: Cocina">
+                    <small class="field-hint">Ejemplos: cocina, sala o dormitorio.</small>
+                </label>
+                <label>Categoría
+                    <select name="category_id">
+                        <option value="">Sin categoría</option>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?= (int)$category['id'] ?>" <?= $project['category_id'] == $category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="field-hint">Elige la categoría que mejor describe el diseño.</small>
+                </label>
+                <label>Precio en Bs
+                    <input type="number" step="0.01" name="price" value="<?= e((string)$project['price']) ?>" placeholder="Ej.: 2350">
+                    <small class="field-hint">Escribe solo el monto, sin símbolo de moneda.</small>
+                </label>
+                <label>Moneda
+                    <input name="currency" value="<?= e($project['currency']) ?>" placeholder="Ej.: Bs">
+                    <small class="field-hint">Ejemplos: Bs o USD.</small>
+                </label>
+            </div>
+            <label>Descripción corta *
+                <input name="short_description" value="<?= e($project['short_description']) ?>" placeholder="Ej.: Cocina a medida en tonos madera con almacenamiento integrado." required>
+                <small class="field-hint">Una frase breve que aparecerá en el catálogo.</small>
+            </label>
+            <label>Descripción completa *
+                <textarea name="description" rows="4" placeholder="Ej.: Diseñamos una cocina funcional con muebles a medida, acabados cálidos y espacios de almacenamiento organizados." required><?= e($project['description']) ?></textarea>
+                <small class="field-hint">Describe la distribución, los acabados y los detalles importantes.</small>
+            </label>
+            <div class="image-upload-grid">
+                <label>Estado actual *
+                    <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= !$project['image_url'] ? 'required' : '' ?>>
+                    <small class="field-hint">Foto actual del espacio. JPG, PNG, WEBP o GIF; máximo 5 MB.</small>
+                    <?php if ($project['image_url']): ?>
+                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['image_url'], 'assets/') ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Estado actual">
+                        <input type="hidden" name="image_url" value="<?= e($project['image_url']) ?>">
+                    <?php endif; ?>
+                </label>
+                <label>Propuesta 01
+                    <input type="file" name="proposal_one_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                    <small class="field-hint">Primera alternativa de diseño (opcional).</small>
+                    <?php if ($project['proposal_one_url']): ?>
+                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['proposal_one_url'], 'assets/') ? '../' . $project['proposal_one_url'] : $project['proposal_one_url']) ?>" alt="Propuesta 01">
+                        <input type="hidden" name="proposal_one_url" value="<?= e($project['proposal_one_url']) ?>">
+                    <?php endif; ?>
+                </label>
+                <label>Propuesta 02
+                    <input type="file" name="proposal_two_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                    <small class="field-hint">Segunda alternativa de diseño (opcional).</small>
+                    <?php if ($project['proposal_two_url']): ?>
+                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['proposal_two_url'], 'assets/') ? '../' . $project['proposal_two_url'] : $project['proposal_two_url']) ?>" alt="Propuesta 02">
+                        <input type="hidden" name="proposal_two_url" value="<?= e($project['proposal_two_url']) ?>">
+                    <?php endif; ?>
+                </label>
+            </div>
+            <label>Materiales / tecnologías
+                <input name="technologies" value="<?= e($project['technologies']) ?>" placeholder="Ej.: Melamina RH, bisagras suaves e iluminación LED">
+                <small class="field-hint">Enumera materiales, herrajes o tecnologías del proyecto.</small>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="featured" <?= $project['featured'] ? 'checked' : '' ?>>
+                Mostrar como destacado
+            </label>
+            <button class="catalog-button" type="submit">GUARDAR PROPUESTA ↗</button>
+        </form>
+    </section>
+</div>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

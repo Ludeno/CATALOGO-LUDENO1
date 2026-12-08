@@ -62,7 +62,7 @@ CREATE TABLE messages (
 
 -- Hash BCrypt de la contraseña: 123
 INSERT INTO users (username, password, full_name) VALUES
-('ludeno', '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', 'Karen');
+('ludeno', '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', 'Ludeno');
 
 INSERT INTO categories (name, slug) VALUES
 ('Cocinas', 'cocinas'),
