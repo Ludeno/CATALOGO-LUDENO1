@@ -17,10 +17,10 @@ if ($id) {
     $project = $query->fetch() ?: $project;
 }
 
-function upload_project_image(string $field, string $current = ''): string
+function upload_project_image(string $field, ?string $current = ''): string
 {
     if (empty($_FILES[$field]['name'])) {
-        return $current;
+        return $current ?? '';
     }
 
     if ($_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
@@ -35,6 +35,14 @@ function upload_project_image(string $field, string $current = ''): string
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES[$field]['tmp_name']);
     if (!isset($allowed[$mime])) {
         throw new RuntimeException('Solo se permiten imágenes JPG, PNG, WEBP o GIF.');
+    }
+
+    if (DB_DRIVER === 'pgsql') {
+        $id = bin2hex(random_bytes(16));
+        $bytes = file_get_contents($_FILES[$field]['tmp_name']);
+        if ($bytes === false) throw new RuntimeException('No se pudo leer la imagen.');
+        db()->prepare('INSERT INTO project_images (id,mime,content_base64) VALUES (?,?,?)')->execute([$id,$mime,base64_encode($bytes)]);
+        return 'image.php?id=' . $id;
     }
 
     $uploadDir = __DIR__ . '/../assets/uploads/';
@@ -54,9 +62,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 
     try {
+        db()->beginTransaction();
         $image = upload_project_image('image_file', trim($_POST['image_url'] ?? $project['image_url']));
-        $proposalOne = upload_project_image('proposal_one_file', trim($_POST['proposal_one_url'] ?? $project['proposal_one_url']));
-        $proposalTwo = upload_project_image('proposal_two_file', trim($_POST['proposal_two_url'] ?? $project['proposal_two_url']));
+        $proposalOne = upload_project_image('proposal_one_file', trim($_POST['proposal_one_url'] ?? $project['proposal_one_url'] ?? ''));
+        $proposalTwo = upload_project_image('proposal_two_file', trim($_POST['proposal_two_url'] ?? $project['proposal_two_url'] ?? ''));
 
         $data = [
             trim($_POST['title'] ?? ''), trim($_POST['slug'] ?? ''), trim($_POST['room'] ?? 'Cocina'),
@@ -71,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id) {
-            $query = db()->prepare('UPDATE projects SET title=?, slug=?, room=?, short_description=?, description=?, image_url=?, proposal_one_url=?, proposal_two_url=?, technologies=?, price=?, currency=?, category_id=?, featured=? WHERE id=?');
+            $query = db()->prepare('UPDATE projects SET title=?, slug=?, room=?, short_description=?, description=?, image_url=?, proposal_one_url=?, proposal_two_url=?, technologies=?, price=?, currency=?, category_id=?, featured=?, updated_at=CURRENT_TIMESTAMP WHERE id=?');
             $query->execute([...$data, $id]);
             flash('success', 'Propuesta actualizada correctamente.');
         } else {
@@ -79,9 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $query->execute($data);
             flash('success', 'Propuesta agregada con éxito.', '../index.php#catalogo', 'Ver catálogo público');
         }
+        db()->commit();
         redirect('index.php');
     } catch (Throwable $error) {
-        flash('error', $error->getMessage());
+        if (db()->inTransaction()) db()->rollBack();
+        error_log($error->getMessage());
+        flash('error', $error instanceof RuntimeException && !($error instanceof PDOException) ? $error->getMessage() : 'No se pudo guardar la propuesta.');
     }
 }
 
@@ -154,7 +166,7 @@ include __DIR__ . '/../includes/header.php';
                     <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= !$project['image_url'] ? 'required' : '' ?>>
                     <small class="field-hint">Foto actual del espacio. JPG, PNG, WEBP o GIF; máximo 5 MB.</small>
                     <?php if ($project['image_url']): ?>
-                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['image_url'], 'assets/') ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Estado actual">
+                        <img class="upload-preview" src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Estado actual">
                         <input type="hidden" name="image_url" value="<?= e($project['image_url']) ?>">
                     <?php endif; ?>
                 </label>
@@ -162,7 +174,7 @@ include __DIR__ . '/../includes/header.php';
                     <input type="file" name="proposal_one_file" accept="image/jpeg,image/png,image/webp,image/gif">
                     <small class="field-hint">Primera alternativa de diseño (opcional).</small>
                     <?php if ($project['proposal_one_url']): ?>
-                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['proposal_one_url'], 'assets/') ? '../' . $project['proposal_one_url'] : $project['proposal_one_url']) ?>" alt="Propuesta 01">
+                        <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_one_url'], 'assets/') || str_starts_with((string)$project['proposal_one_url'], 'image.php?')) ? '../' . $project['proposal_one_url'] : $project['proposal_one_url']) ?>" alt="Propuesta 01">
                         <input type="hidden" name="proposal_one_url" value="<?= e($project['proposal_one_url']) ?>">
                     <?php endif; ?>
                 </label>
@@ -170,7 +182,7 @@ include __DIR__ . '/../includes/header.php';
                     <input type="file" name="proposal_two_file" accept="image/jpeg,image/png,image/webp,image/gif">
                     <small class="field-hint">Segunda alternativa de diseño (opcional).</small>
                     <?php if ($project['proposal_two_url']): ?>
-                        <img class="upload-preview" src="<?= e(str_starts_with((string)$project['proposal_two_url'], 'assets/') ? '../' . $project['proposal_two_url'] : $project['proposal_two_url']) ?>" alt="Propuesta 02">
+                        <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_two_url'], 'assets/') || str_starts_with((string)$project['proposal_two_url'], 'image.php?')) ? '../' . $project['proposal_two_url'] : $project['proposal_two_url']) ?>" alt="Propuesta 02">
                         <input type="hidden" name="proposal_two_url" value="<?= e($project['proposal_two_url']) ?>">
                     <?php endif; ?>
                 </label>

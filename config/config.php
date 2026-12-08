@@ -17,23 +17,31 @@ if (is_readable($envFile)) {
 
 function env_value(string $key, string $default = ''): string
 {
-    return (string)($_ENV[$key] ?? getenv($key) ?: $default);
+     $actual = getenv($key);
+    return $actual !== false ? $actual : (string)($_ENV[$key] ?? $default);
 }
 
+define('DB_DRIVER', env_value('DB_DRIVER', 'mysql'));
+define('DB_PORT', env_value('DB_PORT', DB_DRIVER === 'pgsql' ? '5432' : '3306'));
 define('DB_HOST', env_value('DB_HOST', '127.0.0.1'));
 define('DB_NAME', env_value('DB_NAME', 'portfolio_db'));
 define('DB_USER', env_value('DB_USER', 'root'));
 define('DB_PASS', env_value('DB_PASS', ''));
 define('APP_NAME', env_value('APP_NAME', 'Ludeno Portfolio'));
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params(['httponly'=>true, 'secure'=>env_value('RENDER') === 'true' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'), 'samesite'=>'Lax']);
+    session_start();
+}
 
 function db(): PDO
 {
     static $pdo = null;
     if ($pdo === null) {
         $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+            DB_DRIVER === 'pgsql'
+                ? 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';sslmode=' . env_value('DB_SSLMODE', 'require')
+                : 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
             DB_USER,
             DB_PASS,
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]

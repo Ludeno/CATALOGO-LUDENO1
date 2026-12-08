@@ -35,7 +35,7 @@ include __DIR__ . '/../includes/header.php';
                     <?php foreach ($projects as $p): ?>
                         <tr>
                             <td class="project-cell">
-                                <img src="<?= e(str_starts_with((string)$p['image_url'], 'assets/') ? '../' . $p['image_url'] : $p['image_url']) ?>" alt="<?= e($p['title']) ?>">
+                                <img src="<?= e((str_starts_with((string)$p['image_url'], 'assets/') || str_starts_with((string)$p['image_url'], 'image.php?')) ? '../' . $p['image_url'] : $p['image_url']) ?>" alt="<?= e($p['title']) ?>">
                                 <span><?= e($p['title']) ?><small><?= e($p['short_description']) ?></small></span>
                             </td>
                             <td><?= e($p['category_name'] ?? 'Sin categoría') ?></td>
