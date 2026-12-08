@@ -1,5 +1,5 @@
 -- Base de datos del catálogo digital Lúdeno
--- Usuario inicial: karen | Contraseña inicial: 123
+-- Usuario inicial: ludeno | Contraseña inicial: 123
 
 CREATE DATABASE IF NOT EXISTS portfolio_db
   CHARACTER SET utf8mb4
@@ -62,7 +62,7 @@ CREATE TABLE messages (
 
 -- Hash BCrypt de la contraseña: 123
 INSERT INTO users (username, password, full_name) VALUES
-('karen', '$2y$10$Wb/SsSM7UYazLN103BXOLehv0GpiDCPh5a.keAR7jJ9/QSqjIJtpC', 'Karen');
+('ludeno', '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', 'Karen');
 
 INSERT INTO categories (name, slug) VALUES
 ('Cocinas', 'cocinas'),

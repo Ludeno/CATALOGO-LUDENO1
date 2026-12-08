@@ -136,7 +136,7 @@ http://localhost/CATALOGO%20LUDENO1/admin/login.php
 Credenciales iniciales:
 
 ```text
-Usuario: karen
+Usuario: ludeno
 Contraseña: 123
 ```
 
@@ -162,14 +162,14 @@ Si ya habías importado una versión anterior, ejecuta esta consulta en phpMyAdm
 
 ```sql
 UPDATE users
-SET username = 'karen', password = '$2y$10$Wb/SsSM7UYazLN103BXOLehv0GpiDCPh5a.keAR7jJ9/QSqjIJtpC', full_name = 'Karen'
-WHERE username = 'admin' OR username = 'karen';
+SET username = 'ludeno', password = '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', full_name = 'Karen'
+WHERE username IN ('admin', 'karen', 'ludeno');
 ```
 
 Después podrás entrar con:
 
 ```text
-Usuario: karen
+Usuario: ludeno
 Contraseña: 123
 ```
 
@@ -189,7 +189,7 @@ El archivo `admin/login.php` no contiene el usuario ni la contraseña directamen
 El usuario inicial se crea en `database/portfolio.sql`:
 
 ```text
-Usuario: karen
+Usuario: ludeno
 Contraseña: 123
 ```
 
@@ -205,10 +205,10 @@ También puedes corregir una base de datos anterior desde phpMyAdmin con esta co
 
 ```sql
 UPDATE users
-SET username = 'karen',
-    password = '$2y$10$Wb/SsSM7UYazLN103BXOLehv0GpiDCPh5a.keAR7jJ9/QSqjIJtpC',
+SET username = 'ludeno',
+    password = '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG',
     full_name = 'Karen'
-WHERE username = 'admin' OR username = 'karen';
+WHERE username IN ('admin', 'karen', 'ludeno');
 ```
 
 Archivos relacionados:
@@ -350,6 +350,40 @@ assets/images/logo-ludeno-oficial.png
 ```
 
 La imagen aparece en la cabecera pública y en el panel administrativo sin fondo blanco. Para cambiarla, reemplaza ese archivo por otra imagen PNG conservando el mismo nombre. Se recomienda utilizar un logo PNG con transparencia y buena resolución.
+
+## Conexión con InfinityFree mediante `.env`
+
+El proyecto ya está preparado para leer las credenciales desde un archivo `.env`. Usa como plantilla [`.env.example`](.env.example).
+
+En el servidor, crea una copia llamada exactamente `.env` en la carpeta principal del proyecto y completa los datos que aparecen en el panel de InfinityFree:
+
+```env
+DB_HOST=sqlXXX.infinityfree.com
+DB_NAME=if0_XXXXXXXX_portfolio
+DB_USER=if0_XXXXXXXX
+DB_PASS=TU_CONTRASENA_DE_INFINITYFREE
+APP_NAME=Ludeno Portfolio
+```
+
+Los valores reales se encuentran en InfinityFree en **Control Panel → MySQL Databases**. No uses `127.0.0.1` ni `localhost` para la base de datos de InfinityFree, salvo que el panel indique expresamente ese host.
+
+El archivo `.env` está protegido por `.htaccess` y no debe compartirse ni subirse a un repositorio público.
+
+### Importar la base de datos en InfinityFree
+
+1. Crea la base de datos MySQL desde el panel de InfinityFree.
+2. Abre phpMyAdmin usando el botón del panel de InfinityFree.
+3. Selecciona la base de datos que acabas de crear.
+4. Importa `database/portfolio.sql`.
+5. Si InfinityFree rechaza `CREATE DATABASE` o `USE portfolio_db`, elimina esas dos instrucciones del archivo antes de importar, porque en hosting compartido la base ya fue creada con un nombre prefijado como `if0_XXXXXXXX_portfolio`.
+6. Sube el proyecto y el archivo `.env` a `htdocs`.
+
+### Errores comunes en InfinityFree
+
+- **Access denied:** revisa las cinco variables del `.env`.
+- **Unknown database:** utiliza el nombre completo que empieza por `if0_`.
+- **Connection refused:** no uses `localhost`; utiliza el MySQL Hostname del panel.
+- **El `.env` se muestra en el navegador:** revisa que `.htaccess` esté en la carpeta principal.
 
 ## 10. Estructura de carpetas
 

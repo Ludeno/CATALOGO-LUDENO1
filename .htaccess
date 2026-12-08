@@ -1,0 +1,6 @@
+# Protege las variables de conexión y archivos sensibles.
+<FilesMatch "^(\.env|\.env\..*|composer\.(json|lock))$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes
