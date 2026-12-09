@@ -25,9 +25,11 @@ $ogTitle = $category['name'] . ' | Diseños a medida | Lúdeno';
 $ogDescription = 'Descubre ' . count($projects) . ' propuestas de ' . lcfirst($category['name']) . ', diseñadas a medida por Lúdeno.';
 $categoryImageCandidates = [];
 foreach ($projects as $project) {
-    $categoryImageCandidates[] = $project['image_url'];
     $categoryImageCandidates[] = $project['proposal_one_url'];
     $categoryImageCandidates[] = $project['proposal_two_url'];
+}
+foreach ($projects as $project) {
+    $categoryImageCandidates[] = $project['image_url'];
 }
 $ogImage = public_preview_image($categoryImageCandidates);
 $previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';

@@ -5,9 +5,11 @@ $categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
 $projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, p.created_at DESC')->fetchAll();
 $projectImageCandidates = [];
 foreach ($projects as $previewProject) {
-    $projectImageCandidates[] = $previewProject['image_url'];
     $projectImageCandidates[] = $previewProject['proposal_one_url'];
     $projectImageCandidates[] = $previewProject['proposal_two_url'];
+}
+foreach ($projects as $previewProject) {
+    $projectImageCandidates[] = $previewProject['image_url'];
 }
 $ogImage = public_preview_image($projectImageCandidates);
 $requestedCategory = $_GET['categoria'] ?? '';
@@ -18,9 +20,11 @@ if (is_string($requestedCategory)) {
         $categoryProjects = array_values(array_filter($projects, fn($project) => (int)$project['category_id'] === (int)$category['id']));
         $categoryImageCandidates = [];
         foreach ($categoryProjects as $categoryProject) {
-            $categoryImageCandidates[] = $categoryProject['image_url'];
             $categoryImageCandidates[] = $categoryProject['proposal_one_url'];
             $categoryImageCandidates[] = $categoryProject['proposal_two_url'];
+        }
+        foreach ($categoryProjects as $categoryProject) {
+            $categoryImageCandidates[] = $categoryProject['image_url'];
         }
         $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
         $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';

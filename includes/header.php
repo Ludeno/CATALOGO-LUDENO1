@@ -4,9 +4,32 @@
 $metaTitle = $ogTitle ?? $title ?? APP_NAME;
 $metaDescription = $ogDescription ?? $description ?? 'Diseño de muebles a medida de Lúdeno.';
 $metaUrl = $ogUrl ?? public_url($_SERVER['REQUEST_URI'] ?? '/');
-$metaImage = public_url($ogImage ?? 'assets/images/logo-ludeno-oficial.png');
+$metaImage = isset($ogImage)
+    ? ($ogImage !== '' ? public_url($ogImage) : '')
+    : public_url('assets/images/logo-ludeno-oficial.png');
 ?>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Lúdeno"><meta property="og:title" content="<?= e($metaTitle) ?>"><meta property="og:description" content="<?= e($metaDescription) ?>"><meta property="og:url" content="<?= e($metaUrl) ?>"><meta property="og:image" content="<?= e($metaImage) ?>"><meta property="og:image:secure_url" content="<?= e($metaImage) ?>"><meta property="og:image:alt" content="<?= e($metaTitle) ?>"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?= e($metaTitle) ?>"><meta name="twitter:description" content="<?= e($metaDescription) ?>"><meta name="twitter:image" content="<?= e($metaImage) ?>"><meta name="description" content="<?= e($description ?? 'Diseño de muebles a medida para transformar tus espacios. Descubre las propuestas de Lúdeno.') ?>"><title><?= e($title ?? APP_NAME) ?></title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.css') ?>"><link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css') ?>"><link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>"></head><body>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lúdeno">
+<meta property="og:title" content="<?= e($metaTitle) ?>">
+<meta property="og:description" content="<?= e($metaDescription) ?>">
+<meta property="og:url" content="<?= e($metaUrl) ?>">
+<?php if ($metaImage !== ''): ?>
+<meta property="og:image" content="<?= e($metaImage) ?>">
+<meta property="og:image:secure_url" content="<?= e($metaImage) ?>">
+<meta property="og:image:alt" content="<?= e($metaTitle) ?>">
+<?php endif; ?>
+<meta name="twitter:card" content="<?= $metaImage !== '' ? 'summary_large_image' : 'summary' ?>">
+<meta name="twitter:title" content="<?= e($metaTitle) ?>">
+<meta name="twitter:description" content="<?= e($metaDescription) ?>">
+<?php if ($metaImage !== ''): ?><meta name="twitter:image" content="<?= e($metaImage) ?>"><?php endif; ?>
+<meta name="description" content="<?= e($description ?? 'Diseño de muebles a medida para transformar tus espacios. Descubre las propuestas de Lúdeno.') ?>">
+<title><?= e($title ?? APP_NAME) ?></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.css') ?>">
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css') ?>">
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>"></head><body>
 <?php if (!($admin ?? false) && basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin'): ?>
 <nav class="navbar" aria-label="Navegación principal">
     <a class="logo-link" href="<?= e(($base ?? '') . 'index.php') ?>"><img class="logo-image" src="<?= e(($base ?? '') . 'assets/images/logo-ludeno-oficial.png') ?>" alt="Lúdeno Ingeniería en Vidrio y Aluminio"></a>

@@ -13,7 +13,7 @@ $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
 $ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
 $ogDescription = $project['short_description'] . ' Conoce la propuesta completa de diseño a medida de Lúdeno.';
-$ogImage = public_preview_image([$project['image_url'], $project['proposal_one_url'], $project['proposal_two_url']]);
+$ogImage = public_preview_image([$project['proposal_one_url'], $project['proposal_two_url'], $project['image_url']]);
 $previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';
 $ogUrl = public_url('detail.php?id=' . $id . $previewVersion);
 $base = '';

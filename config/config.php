@@ -72,7 +72,7 @@ function public_preview_image(array $candidates): string
         }
     }
 
-    return 'assets/images/logo-ludeno-oficial.png';
+    return '';
 }
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
