@@ -29,7 +29,7 @@ if (is_string($requestedCategory)) {
         $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
         $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';
         $ogImage = public_preview_image($categoryImageCandidates);
-        $previewVersion = ($_GET['preview'] ?? '') === '3' ? '&preview=3' : '';
+        $previewVersion = ($_GET['preview'] ?? '') === '4' ? '&preview=4' : '';
         $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']) . $previewVersion);
         break;
     }
@@ -83,7 +83,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=3#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=4#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -112,7 +112,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=3#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=4#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

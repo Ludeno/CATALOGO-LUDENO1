@@ -6,7 +6,7 @@ $metaDescription = $ogDescription ?? $description ?? 'Diseño de muebles a medid
 $metaUrl = $ogUrl ?? public_url($_SERVER['REQUEST_URI'] ?? '/');
 $metaImagePath = isset($ogImage) ? $ogImage : 'assets/images/logo-ludeno-oficial.png';
 if (isset($ogImage) && $metaImagePath !== '' && !preg_match('~^(?:https?:)?//~i', $metaImagePath)) {
-    $metaImagePath .= (str_contains($metaImagePath, '?') ? '&' : '?') . 'v=3';
+    $metaImagePath .= (str_contains($metaImagePath, '?') ? '&' : '?') . 'v=4';
 }
 $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 ?>
