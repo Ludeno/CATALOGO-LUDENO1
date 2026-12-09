@@ -186,7 +186,7 @@ CRUD significa:
 
 El archivo `admin/login.php` no contiene el usuario ni la contraseña directamente. Solo muestra el formulario y consulta la tabla `users` de MySQL.
 
-El usuario inicial se crea en `database/portfolio.sql`:
+El usuario inicial se crea en `database/portfolio_infinityfree.sql`:
 
 ```text
 Usuario: ludeno
@@ -216,7 +216,7 @@ Archivos relacionados:
 - `admin/login.php`: formulario e inicio de sesión.
 - `config/config.php`: conexión con MySQL y sesiones.
 - `includes/auth.php`: protección de las páginas privadas.
-- `database/portfolio.sql`: usuario inicial y tablas.
+- `database/portfolio_infinityfree.sql`: usuario inicial y tablas.
 - `admin/change_password.php`: cambio de contraseña autenticado.
 
 ### Crear
@@ -287,7 +287,9 @@ portfolio_db
 
 El archivo de instalación se encuentra en:
 
-[database/portfolio.sql](database/portfolio.sql)
+[database/portfolio_infinityfree.sql](database/portfolio_infinityfree.sql)
+
+> **Importante:** este archivo elimina y vuelve a crear las tablas. Impórtalo solo al instalar en una base de datos nueva o vacía; no lo vuelvas a importar sobre una base que ya contiene proyectos o mensajes.
 
 ### Tablas
 
@@ -320,7 +322,7 @@ Guarda los mensajes enviados desde el formulario público de contacto.
 4. Activa **MySQL**.
 5. Abre `http://localhost/phpmyadmin`.
 6. Selecciona **Importar**.
-7. Importa el archivo `database/portfolio.sql`.
+7. Importa el archivo `database/portfolio_infinityfree.sql`.
 8. Comprueba la conexión en `config/config.php`.
 9. Abre el sitio:
 
@@ -374,7 +376,7 @@ El archivo `.env` está protegido por `.htaccess` y no debe compartirse ni subir
 1. Crea la base de datos MySQL desde el panel de InfinityFree.
 2. Abre phpMyAdmin usando el botón del panel de InfinityFree.
 3. Selecciona la base de datos que acabas de crear.
-4. Importa `database/portfolio.sql`.
+4. Importa `database/portfolio_infinityfree.sql`.
 5. Si InfinityFree rechaza `CREATE DATABASE` o `USE portfolio_db`, elimina esas dos instrucciones del archivo antes de importar, porque en hosting compartido la base ya fue creada con un nombre prefijado como `if0_XXXXXXXX_portfolio`.
 6. Sube el proyecto y el archivo `.env` a `htdocs`.
 
@@ -384,6 +386,10 @@ El archivo `.env` está protegido por `.htaccess` y no debe compartirse ni subir
 - **Unknown database:** utiliza el nombre completo que empieza por `if0_`.
 - **Connection refused:** no uses `localhost`; utiliza el MySQL Hostname del panel.
 - **El `.env` se muestra en el navegador:** revisa que `.htaccess` esté en la carpeta principal.
+
+## Preparar la base de datos en Hostinger
+
+Para importar la base de datos actual y configurar `.env` en Hostinger, sigue [database/HOSTINGER.md](database/HOSTINGER.md). El respaldo privado `database/portfolio_hostinger.sql` se genera desde la base MySQL local y está excluido de Git.
 
 ## 10. Estructura de carpetas
 
@@ -401,7 +407,7 @@ CATALOGO LUDENO1/
 ├── config/
 │   └── config.php             Conexión, sesiones y funciones comunes
 ├── database/
-│   └── portfolio.sql          Base de datos y datos iniciales
+│   └── portfolio_infinityfree.sql  Base de datos y datos iniciales
 ├── includes/
 │   ├── auth.php               Protección de rutas privadas
 │   ├── footer.php             Pie de página

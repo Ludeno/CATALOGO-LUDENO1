@@ -4,3 +4,4 @@
 *.zip
 *.dump
 *.backup
+database/portfolio_hostinger.sql

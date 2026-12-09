@@ -1,17 +1,88 @@
-document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
-    document.querySelectorAll('.filter').forEach(item => {
-        item.classList.remove('active');
-        item.setAttribute('aria-pressed', 'false');
+const catalogCards = Array.from(document.querySelectorAll('.catalog-section .catalog-card'));
+const catalogSearch = document.querySelector('#catalogSearch');
+const catalogSearchEmpty = document.querySelector('#catalogSearchEmpty');
+const catalogFilters = Array.from(document.querySelectorAll('.catalog-section .filter'));
+const categoryFilters = catalogFilters.filter(button => button.dataset.filter !== 'all');
+let activeCategory = 'all';
+let categoryOverride = false;
+
+const categoryFromUrl = new URLSearchParams(window.location.search).get('categoria');
+if (categoryFromUrl) {
+    const linkedCategory = categoryFilters.find(button => button.dataset.categorySlug === categoryFromUrl);
+    if (linkedCategory) {
+        activeCategory = linkedCategory.dataset.filter;
+        categoryOverride = true;
+    }
+}
+
+const normalizeSearchText = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+const singularizeCategoryWord = word => word.endsWith('bles')
+    ? word.slice(0, -1)
+    : word.endsWith('es')
+        ? word.slice(0, -2)
+        : word.endsWith('s')
+            ? word.slice(0, -1)
+            : word;
+
+const categoryFromQuery = query => {
+    for (const button of categoryFilters) {
+        const category = normalizeSearchText(button.textContent.trim());
+        const singularCategory = category.split(/\s+/).map(singularizeCategoryWord).join(' ');
+
+        for (const name of [category, singularCategory]) {
+            if (query === name) return { id: button.dataset.filter, remainingQuery: '' };
+            if (query.startsWith(`${name} `)) {
+                return { id: button.dataset.filter, remainingQuery: query.slice(name.length).trim() };
+            }
+        }
+    }
+
+    return null;
+};
+
+const filterCatalog = () => {
+    const query = normalizeSearchText(catalogSearch?.value.trim() || '');
+    const categoryMatch = categoryFromQuery(query);
+    const selectedCategory = categoryMatch && !categoryOverride ? categoryMatch.id : activeCategory;
+    const searchQuery = categoryMatch?.remainingQuery ?? query;
+    let visibleCount = 0;
+
+    catalogCards.forEach(card => {
+        const matchesCategory = selectedCategory === 'all' || card.dataset.category === selectedCategory;
+        const matchesSearch = !searchQuery || normalizeSearchText(card.dataset.search || '').includes(searchQuery);
+        card.hidden = !(matchesCategory && matchesSearch);
+        if (!card.hidden) visibleCount++;
     });
 
-    button.classList.add('active');
-    button.setAttribute('aria-pressed', 'true');
-    const filter = button.dataset.filter;
-
-    document.querySelectorAll('.catalog-card').forEach(card => {
-        card.hidden = filter !== 'all' && card.dataset.category !== filter;
+    catalogFilters.forEach(button => {
+        const isActive = button.dataset.filter === selectedCategory;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
     });
+
+    if (catalogSearchEmpty) catalogSearchEmpty.hidden = visibleCount > 0;
+};
+
+catalogFilters.forEach(button => button.addEventListener('click', () => {
+    activeCategory = button.dataset.filter;
+    categoryOverride = true;
+    const url = new URL(window.location.href);
+    const selectedFilter = catalogFilters.find(filter => filter.dataset.filter === activeCategory);
+    if (activeCategory === 'all') url.searchParams.delete('categoria');
+    else if (selectedFilter?.dataset.categorySlug) url.searchParams.set('categoria', selectedFilter.dataset.categorySlug);
+    url.hash = 'catalogo';
+    window.history.replaceState({}, '', url);
+    filterCatalog();
 }));
+
+catalogSearch?.addEventListener('input', () => {
+    categoryOverride = false;
+    filterCatalog();
+});
+filterCatalog();
+if (categoryOverride && window.location.hash !== '#catalogo') {
+    window.requestAnimationFrame(() => document.querySelector('#catalogo')?.scrollIntoView());
+}
 
 document.querySelectorAll('img').forEach(image => {
     const markUnavailable = () => {
@@ -19,6 +90,201 @@ document.querySelectorAll('img').forEach(image => {
         if (image.parentElement) image.parentElement.classList.add('has-missing-image');
     };
 
-    image.addEventListener('error', markUnavailable, { once: true });
-    if (image.complete && image.naturalWidth === 0) markUnavailable();
+    const markAvailable = () => {
+        image.classList.remove('image-unavailable');
+        if (image.parentElement) image.parentElement.classList.remove('has-missing-image');
+    };
+
+    image.addEventListener('error', markUnavailable);
+    image.addEventListener('load', markAvailable);
+    if (image.complete) {
+        if (image.naturalWidth === 0) markUnavailable();
+        else markAvailable();
+    }
 });
+
+const heroCarousel = document.querySelector('#heroCarousel');
+
+if (heroCarousel) {
+    const dataElement = document.querySelector('#heroCarouselData');
+    const imageElement = document.querySelector('#heroCarouselImage');
+    const imageLinkElement = document.querySelector('#heroCarouselImageLink');
+    const cardElement = document.querySelector('#heroCarouselCard');
+    const titleElement = document.querySelector('#heroCarouselTitle');
+    const dotsElement = document.querySelector('#heroCarouselDots');
+    const slides = dataElement ? JSON.parse(dataElement.textContent) : [];
+    let currentSlide = 0;
+    let rotationTimer;
+
+    const showSlide = (index) => {
+        if (!slides.length || !imageElement || !cardElement || !titleElement) return;
+
+        currentSlide = (index + slides.length) % slides.length;
+        const slide = slides[currentSlide];
+        heroCarousel.classList.add('is-changing');
+
+        window.setTimeout(() => {
+            imageElement.src = slide.image;
+            imageElement.alt = slide.title;
+            if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}`;
+            titleElement.textContent = slide.title;
+            cardElement.href = `detail.php?id=${slide.id}`;
+            dotsElement?.querySelectorAll('.hero-carousel-dot').forEach((dot, dotIndex) => {
+                const active = dotIndex === currentSlide;
+                dot.classList.toggle('active', active);
+                if (active) dot.setAttribute('aria-current', 'true');
+                else dot.removeAttribute('aria-current');
+            });
+            heroCarousel.classList.remove('is-changing');
+        }, 280);
+    };
+
+    const restartRotation = () => {
+        window.clearInterval(rotationTimer);
+        if (slides.length > 1) {
+            rotationTimer = window.setInterval(() => showSlide(currentSlide + 1), 3000);
+        }
+    };
+
+    document.querySelector('#heroCarouselPrev')?.addEventListener('click', () => {
+        showSlide(currentSlide - 1);
+        restartRotation();
+    });
+
+    document.querySelector('#heroCarouselNext')?.addEventListener('click', () => {
+        showSlide(currentSlide + 1);
+        restartRotation();
+    });
+
+    dotsElement?.querySelectorAll('.hero-carousel-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+            showSlide(Number(dot.dataset.slide));
+            restartRotation();
+        });
+    });
+
+    heroCarousel.addEventListener('mouseenter', () => window.clearInterval(rotationTimer));
+    heroCarousel.addEventListener('mouseleave', restartRotation);
+    heroCarousel.addEventListener('focusin', () => window.clearInterval(rotationTimer));
+    heroCarousel.addEventListener('focusout', restartRotation);
+
+    if (slides.length > 1) restartRotation();
+}
+
+const detailGallery = document.querySelector('#detailGallery');
+
+if (detailGallery) {
+    const track = document.querySelector('#detailGalleryTrack');
+    const slides = track ? Array.from(track.querySelectorAll('.gallery-slide')) : [];
+    const pagination = document.querySelector('#galleryPagination');
+    const status = document.querySelector('#galleryStatus');
+    let currentSlide = 0;
+    let pointerStartX = null;
+
+    const showGallerySlide = (index) => {
+        if (!track || !slides.length) return;
+
+        currentSlide = (index + slides.length) % slides.length;
+        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        pagination?.querySelectorAll('.gallery-dot').forEach((dot, dotIndex) => {
+            const active = dotIndex === currentSlide;
+            dot.classList.toggle('active', active);
+            dot.setAttribute('aria-pressed', String(active));
+        });
+        if (status) status.textContent = `Imagen ${currentSlide + 1} de ${slides.length}`;
+    };
+
+    document.querySelector('#galleryPrevious')?.addEventListener('click', () => showGallerySlide(currentSlide - 1));
+    document.querySelector('#galleryNext')?.addEventListener('click', () => showGallerySlide(currentSlide + 1));
+    pagination?.querySelectorAll('.gallery-dot').forEach(dot => {
+        dot.addEventListener('click', () => showGallerySlide(Number(dot.dataset.slide)));
+    });
+
+    detailGallery.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button, a')) return;
+        pointerStartX = event.clientX;
+        detailGallery.setPointerCapture(event.pointerId);
+    });
+    detailGallery.addEventListener('pointerup', event => {
+        if (pointerStartX === null) return;
+        const distance = event.clientX - pointerStartX;
+        pointerStartX = null;
+        if (Math.abs(distance) >= 45) showGallerySlide(currentSlide + (distance < 0 ? 1 : -1));
+    });
+    detailGallery.addEventListener('pointercancel', () => {
+        pointerStartX = null;
+    });
+    detailGallery.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            showGallerySlide(currentSlide - 1);
+        } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            showGallerySlide(currentSlide + 1);
+        }
+    });
+}
+
+const categoryCarousel = document.querySelector('#categoryCarousel');
+
+if (categoryCarousel) {
+    const track = document.querySelector('#categoryCarouselTrack');
+    const slides = track ? Array.from(track.querySelectorAll('.category-project-slide')) : [];
+    const status = document.querySelector('#categoryCarouselStatus');
+    let currentSlide = 0;
+    let pointerStartX = null;
+
+    const showCategorySlide = index => {
+        if (!track || !slides.length) return;
+        currentSlide = (index + slides.length) % slides.length;
+        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        if (status) status.textContent = `Propuesta ${currentSlide + 1} de ${slides.length}`;
+    };
+
+    document.querySelector('#categoryCarouselPrevious')?.addEventListener('click', () => showCategorySlide(currentSlide - 1));
+    document.querySelector('#categoryCarouselNext')?.addEventListener('click', () => showCategorySlide(currentSlide + 1));
+
+    categoryCarousel.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button, a')) return;
+        pointerStartX = event.clientX;
+        categoryCarousel.setPointerCapture(event.pointerId);
+    });
+    categoryCarousel.addEventListener('pointerup', event => {
+        if (pointerStartX === null) return;
+        const distance = event.clientX - pointerStartX;
+        pointerStartX = null;
+        if (Math.abs(distance) >= 45) showCategorySlide(currentSlide + (distance < 0 ? 1 : -1));
+    });
+    categoryCarousel.addEventListener('pointercancel', () => {
+        pointerStartX = null;
+    });
+    categoryCarousel.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            showCategorySlide(currentSlide - 1);
+        } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            showCategorySlide(currentSlide + 1);
+        }
+    });
+}
+
+document.querySelectorAll('.share-button').forEach(button => {
+    button.addEventListener('click', () => {
+        const shareUrl = new URL(button.dataset.shareUrl, window.location.href).href;
+        const title = button.dataset.shareTitle || document.title;
+        const introduction = button.dataset.shareMessage || `Hola, te comparto una propuesta de diseño de Lúdeno: ${title}.`;
+        const message = `${introduction}\n${shareUrl}`;
+        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    });
+});
+const whatsappFloat = document.querySelector('.whatsapp-float');
+const contactSection = document.querySelector('#contacto');
+
+if (whatsappFloat && contactSection && 'IntersectionObserver' in window) {
+    const contactObserver = new IntersectionObserver(([entry]) => {
+        whatsappFloat.classList.toggle('is-hidden', entry.isIntersecting);
+    });
+    contactObserver.observe(contactSection);
+}

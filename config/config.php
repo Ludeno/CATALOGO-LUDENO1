@@ -6,6 +6,7 @@ $envFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
 if (is_readable($envFile)) {
     foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         $line = trim($line);
+        if (str_starts_with($line, "\xEF\xBB\xBF")) $line = substr($line, 3);
         if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) continue;
         [$key, $value] = explode('=', $line, 2);
         $key = trim($key);
@@ -18,7 +19,7 @@ if (is_readable($envFile)) {
 function env_value(string $key, string $default = ''): string
 {
      $actual = getenv($key);
-    return $actual !== false ? $actual : (string)($_ENV[$key] ?? $default);
+    return (string)($_ENV[$key] ?? ($actual !== false ? $actual : $default));
 }
 
 define('DB_DRIVER', env_value('DB_DRIVER', 'mysql'));
@@ -28,6 +29,27 @@ define('DB_NAME', env_value('DB_NAME', 'portfolio_db'));
 define('DB_USER', env_value('DB_USER', 'root'));
 define('DB_PASS', env_value('DB_PASS', ''));
 define('APP_NAME', env_value('APP_NAME', 'Ludeno Portfolio'));
+define('APP_URL', rtrim(env_value('APP_URL', ''), '/'));
+
+function public_url(string $path = ''): string
+{
+    if (preg_match('~^https?://~i', $path)) return $path;
+
+    if (APP_URL !== '') {
+        $base = APP_URL;
+    } else {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        if (!preg_match('/^[a-z0-9.:[\]-]+$/i', $host)) $host = 'localhost';
+        $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $mount = trim($scriptDirectory, '/.');
+        $base = $scheme . '://' . $host . ($mount !== '' ? '/' . $mount : '');
+    }
+
+    if (str_starts_with($path, '//')) return 'https:' . $path;
+    return $base . '/' . ltrim($path, '/');
+}
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params(['httponly'=>true, 'secure'=>env_value('RENDER') === 'true' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'), 'samesite'=>'Lax']);
@@ -38,6 +60,7 @@ function db(): PDO
 {
     static $pdo = null;
     if ($pdo === null) {
+        try {
         $pdo = new PDO(
             DB_DRIVER === 'pgsql'
                 ? 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';sslmode=' . env_value('DB_SSLMODE', 'require')
@@ -46,6 +69,14 @@ function db(): PDO
             DB_PASS,
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
         );
+        } catch (PDOException $exception) {
+            $code = (string)$exception->getCode();
+            $driverCode = (int)($exception->errorInfo[1] ?? 0);
+            error_log('Ludeno: error de conexion PDO. SQLSTATE=' . $code . ' driver=' . $driverCode);
+            if (PHP_SAPI === 'cli') throw $exception;
+            http_response_code(503);
+            exit('No se pudo conectar a la base de datos. Codigo: ' . htmlspecialchars((string)($driverCode ?: $code), ENT_QUOTES, 'UTF-8'));
+        }
     }
     return $pdo;
 }
