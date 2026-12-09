@@ -11,9 +11,7 @@ if (is_string($requestedCategory)) {
         $categoryProjects = array_values(array_filter($projects, fn($project) => (int)$project['category_id'] === (int)$category['id']));
         $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
         $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';
-        $ogImage = !empty($categoryProjects[0]['proposal_one_url'])
-            ? $categoryProjects[0]['proposal_one_url']
-            : ($categoryProjects[0]['image_url'] ?? 'assets/images/logo-ludeno-oficial.png');
+        $ogImage = $categoryProjects[0]['image_url'] ?? ($categoryProjects[0]['proposal_one_url'] ?? 'assets/images/logo-ludeno-oficial.png');
         $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']));
         break;
     }

@@ -13,7 +13,7 @@ $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
 $ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
 $ogDescription = $project['short_description'] . ' Conoce la propuesta completa de diseño a medida de Lúdeno.';
-$ogImage = $project['proposal_one_url'] ?: $project['image_url'];
+$ogImage = $project['image_url'] ?: ($project['proposal_one_url'] ?: 'assets/images/logo-ludeno-oficial.png');
 $ogUrl = public_url('detail.php?id=' . $id);
 $base = '';
 $galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];

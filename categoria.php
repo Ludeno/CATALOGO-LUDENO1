@@ -23,9 +23,7 @@ $title = 'Propuestas de ' . $category['name'] . ' | Lúdeno';
 $description = 'Explora diseños de ' . lcfirst($category['name']) . ' a medida. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
 $ogTitle = $category['name'] . ' | Diseños a medida | Lúdeno';
 $ogDescription = 'Descubre ' . count($projects) . ' propuestas de ' . lcfirst($category['name']) . ', diseñadas a medida por Lúdeno.';
-$ogImage = !empty($projects[0]['proposal_one_url'])
-    ? $projects[0]['proposal_one_url']
-    : ($projects[0]['image_url'] ?? 'assets/images/logo-ludeno-oficial.png');
+$ogImage = $projects[0]['image_url'] ?? ($projects[0]['proposal_one_url'] ?? 'assets/images/logo-ludeno-oficial.png');
 $ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']));
 $base = '';
 
