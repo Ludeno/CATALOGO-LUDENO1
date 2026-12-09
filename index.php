@@ -3,16 +3,30 @@ require_once __DIR__ . '/config/config.php';
 $title = 'Diseño de muebles a medida | Lúdeno'; $description = 'Explora propuestas de muebles personalizados para cocina, sala y dormitorio. Diseñamos ambientes a tu medida.'; $base = '';
 $categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
 $projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, p.created_at DESC')->fetchAll();
+$projectImageCandidates = [];
+foreach ($projects as $previewProject) {
+    $projectImageCandidates[] = $previewProject['image_url'];
+    $projectImageCandidates[] = $previewProject['proposal_one_url'];
+    $projectImageCandidates[] = $previewProject['proposal_two_url'];
+}
+$ogImage = public_preview_image($projectImageCandidates);
 $requestedCategory = $_GET['categoria'] ?? '';
 if (is_string($requestedCategory)) {
     foreach ($categories as $category) {
         if ($category['slug'] !== $requestedCategory) continue;
 
         $categoryProjects = array_values(array_filter($projects, fn($project) => (int)$project['category_id'] === (int)$category['id']));
+        $categoryImageCandidates = [];
+        foreach ($categoryProjects as $categoryProject) {
+            $categoryImageCandidates[] = $categoryProject['image_url'];
+            $categoryImageCandidates[] = $categoryProject['proposal_one_url'];
+            $categoryImageCandidates[] = $categoryProject['proposal_two_url'];
+        }
         $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
         $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';
-        $ogImage = $categoryProjects[0]['image_url'] ?? ($categoryProjects[0]['proposal_one_url'] ?? 'assets/images/logo-ludeno-oficial.png');
-        $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']));
+        $ogImage = public_preview_image($categoryImageCandidates);
+        $previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';
+        $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']) . $previewVersion);
         break;
     }
 }
@@ -65,7 +79,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=2#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -94,7 +108,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=2#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

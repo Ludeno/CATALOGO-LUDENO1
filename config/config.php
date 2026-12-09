@@ -51,6 +51,30 @@ function public_url(string $path = ''): string
     return $base . '/' . ltrim($path, '/');
 }
 
+function public_preview_image(array $candidates): string
+{
+    $root = realpath(__DIR__ . DIRECTORY_SEPARATOR . '..');
+
+    foreach ($candidates as $candidate) {
+        if (!is_string($candidate) || trim($candidate) === '') continue;
+        $candidate = trim($candidate);
+
+        if (preg_match('~^(?:https?:)?//~i', $candidate)) return $candidate;
+        if (preg_match('~^image\.php\?id=[a-f0-9]+$~i', $candidate) && is_file(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'image.php')) {
+            return $candidate;
+        }
+
+        if ($root === false) continue;
+        $relativePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($candidate, '/\\'));
+        $imagePath = realpath($root . DIRECTORY_SEPARATOR . $relativePath);
+        if ($imagePath !== false && str_starts_with($imagePath, $root . DIRECTORY_SEPARATOR) && is_file($imagePath)) {
+            return $candidate;
+        }
+    }
+
+    return 'assets/images/logo-ludeno-oficial.png';
+}
+
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params(['httponly'=>true, 'secure'=>env_value('RENDER') === 'true' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'), 'samesite'=>'Lax']);
     session_start();

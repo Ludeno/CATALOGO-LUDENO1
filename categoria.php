@@ -23,8 +23,15 @@ $title = 'Propuestas de ' . $category['name'] . ' | Lúdeno';
 $description = 'Explora diseños de ' . lcfirst($category['name']) . ' a medida. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
 $ogTitle = $category['name'] . ' | Diseños a medida | Lúdeno';
 $ogDescription = 'Descubre ' . count($projects) . ' propuestas de ' . lcfirst($category['name']) . ', diseñadas a medida por Lúdeno.';
-$ogImage = $projects[0]['image_url'] ?? ($projects[0]['proposal_one_url'] ?? 'assets/images/logo-ludeno-oficial.png');
-$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']));
+$categoryImageCandidates = [];
+foreach ($projects as $project) {
+    $categoryImageCandidates[] = $project['image_url'];
+    $categoryImageCandidates[] = $project['proposal_one_url'];
+    $categoryImageCandidates[] = $project['proposal_two_url'];
+}
+$ogImage = public_preview_image($categoryImageCandidates);
+$previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';
+$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . $previewVersion);
 $base = '';
 
 include __DIR__ . '/includes/header.php';

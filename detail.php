@@ -13,8 +13,9 @@ $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
 $ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
 $ogDescription = $project['short_description'] . ' Conoce la propuesta completa de diseño a medida de Lúdeno.';
-$ogImage = $project['image_url'] ?: ($project['proposal_one_url'] ?: 'assets/images/logo-ludeno-oficial.png');
-$ogUrl = public_url('detail.php?id=' . $id);
+$ogImage = public_preview_image([$project['image_url'], $project['proposal_one_url'], $project['proposal_two_url']]);
+$previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';
+$ogUrl = public_url('detail.php?id=' . $id . $previewVersion);
 $base = '';
 $galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];
 foreach ([
@@ -79,7 +80,7 @@ include __DIR__ . '/includes/header.php';
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
         <div class="detail-footer-actions">
-            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP</button>
+            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=2#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP</button>
             <a class="catalog-button" href="index.php#contacto">QUIERO UNA PROPUESTA ↗</a>
             <a class="catalog-button" href="index.php#contacto">COTIZAR PROPUESTA ↗</a>
         </div>
@@ -111,7 +112,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div class="card-actions">
                             <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($relatedProject['title']) ?>.">ENVIAR POR WHATSAPP</button>
+                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=2#detailGallery" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($relatedProject['title']) ?>.">ENVIAR POR WHATSAPP</button>
                         </div>
                     </article>
                 <?php endforeach; ?>
