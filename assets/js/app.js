@@ -103,6 +103,41 @@ document.querySelectorAll('img').forEach(image => {
     }
 });
 
+document.querySelectorAll('.admin-form input[type="file"]').forEach(input => {
+    const label = input.closest('label');
+    if (!label) return;
+
+    let preview = label.querySelector('.upload-preview');
+    const originalSrc = preview?.getAttribute('src') || '';
+    let previewUrl = null;
+
+    if (!preview) {
+        preview = document.createElement('img');
+        preview.className = 'upload-preview';
+        preview.alt = label.firstChild?.textContent.trim() || 'Vista previa de imagen';
+        preview.hidden = true;
+        label.append(preview);
+    }
+
+    input.addEventListener('change', () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+
+        const file = input.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+            previewUrl = URL.createObjectURL(file);
+            preview.src = previewUrl;
+            preview.hidden = false;
+        } else if (originalSrc) {
+            preview.src = originalSrc;
+            preview.hidden = false;
+        } else {
+            preview.removeAttribute('src');
+            preview.hidden = true;
+        }
+    });
+});
+
 const heroCarousel = document.querySelector('#heroCarousel');
 
 if (heroCarousel) {

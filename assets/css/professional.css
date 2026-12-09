@@ -2271,6 +2271,10 @@ tbody tr:hover {
   border-color: var(--teal);
 }
 
+.upload-preview[hidden] {
+  display: none;
+}
+
 .flash.success {
   border-left-color: var(--teal);
 }
