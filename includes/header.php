@@ -4,9 +4,11 @@
 $metaTitle = $ogTitle ?? $title ?? APP_NAME;
 $metaDescription = $ogDescription ?? $description ?? 'Diseño de muebles a medida de Lúdeno.';
 $metaUrl = $ogUrl ?? public_url($_SERVER['REQUEST_URI'] ?? '/');
-$metaImage = isset($ogImage)
-    ? ($ogImage !== '' ? public_url($ogImage) : '')
-    : public_url('assets/images/logo-ludeno-oficial.png');
+$metaImagePath = isset($ogImage) ? $ogImage : 'assets/images/logo-ludeno-oficial.png';
+if (isset($ogImage) && $metaImagePath !== '' && !preg_match('~^(?:https?:)?//~i', $metaImagePath)) {
+    $metaImagePath .= (str_contains($metaImagePath, '?') ? '&' : '?') . 'v=3';
+}
+$metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 ?>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lúdeno">

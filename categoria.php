@@ -32,7 +32,7 @@ foreach ($projects as $project) {
     $categoryImageCandidates[] = $project['image_url'];
 }
 $ogImage = public_preview_image($categoryImageCandidates);
-$previewVersion = ($_GET['preview'] ?? '') === '2' ? '&preview=2' : '';
+$previewVersion = ($_GET['preview'] ?? '') === '3' ? '&preview=3' : '';
 $ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . $previewVersion);
 $base = '';
 
