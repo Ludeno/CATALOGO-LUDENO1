@@ -33,7 +33,13 @@ $metaImage = public_url($ogImage ?? 'assets/images/logo-ludeno-oficial.png');
                 <circle cx="10.8" cy="10.8" r="6.8"></circle>
                 <path d="m16 16 4.5 4.5"></path>
             </svg>
-            <input id="catalogSearch" name="q" type="search" value="<?= e($catalogSearchValue) ?>" placeholder="Ej.: cocina, sala..." autocomplete="off" title="Prueba con: cocina, sala o dormitorio">
+            <input id="catalogSearch" name="q" type="search" list="catalogSearchSuggestions" value="<?= e($catalogSearchValue) ?>" placeholder="Ej.: cocina, sala..." autocomplete="off" title="Prueba con: cocina, sala o dormitorio">
+            <datalist id="catalogSearchSuggestions">
+                <option value="Cocina">
+                <option value="Sala">
+                <option value="Dormitorio">
+                <option value="Muebles Especiales">
+            </datalist>
         </label>
     </form>
 </nav>

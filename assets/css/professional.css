@@ -1271,6 +1271,46 @@ h2 em {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.admin-float {
+  position: fixed;
+  z-index: 18;
+  top: 50%;
+  left: 0;
+  display: inline-flex;
+  min-height: 148px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  padding: 12px 10px;
+  background: var(--deep);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(29, 41, 56, .2);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+
+.admin-float:hover {
+  background: #243b55;
+  box-shadow: 0 10px 26px rgba(29, 41, 56, .28);
+}
+
+.admin-float svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.admin-float span {
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
 .whatsapp-float {
   position: fixed;
   z-index: 19;
@@ -1893,6 +1933,16 @@ tbody tr:hover {
     bottom: 18px;
     width: 54px;
     height: 54px;
+  }
+
+  .admin-float {
+    min-height: 126px;
+    gap: 8px;
+    padding: 10px 8px;
+  }
+
+  .admin-float span {
+    font-size: .52rem;
   }
 
   .navbar {

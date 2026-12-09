@@ -58,6 +58,15 @@ function upload_project_image(string $field, ?string $current = ''): string
     return 'assets/uploads/' . $filename;
 }
 
+function project_slug_from_title(string $title): string
+{
+    $transliterated = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title);
+    $slug = strtolower($transliterated === false ? $title : $transliterated);
+    $slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', $slug), '-');
+
+    return substr($slug !== '' ? $slug : 'propuesta', 0, 180);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 
@@ -66,9 +75,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $image = upload_project_image('image_file', trim($_POST['image_url'] ?? $project['image_url']));
         $proposalOne = upload_project_image('proposal_one_file', trim($_POST['proposal_one_url'] ?? $project['proposal_one_url'] ?? ''));
         $proposalTwo = upload_project_image('proposal_two_file', trim($_POST['proposal_two_url'] ?? $project['proposal_two_url'] ?? ''));
+        $projectTitle = trim($_POST['title'] ?? '');
+        $slugBase = project_slug_from_title($projectTitle);
+        $slug = $slugBase;
+        $suffix = 2;
+        do {
+            if ($id) {
+                $slugQuery = db()->prepare('SELECT COUNT(*) FROM projects WHERE slug = ? AND id <> ?');
+                $slugQuery->execute([$slug, $id]);
+            } else {
+                $slugQuery = db()->prepare('SELECT COUNT(*) FROM projects WHERE slug = ?');
+                $slugQuery->execute([$slug]);
+            }
+
+            if ((int)$slugQuery->fetchColumn() === 0) break;
+
+            $ending = '-' . $suffix++;
+            $slug = substr($slugBase, 0, 180 - strlen($ending)) . $ending;
+        } while (true);
 
         $data = [
-            trim($_POST['title'] ?? ''), trim($_POST['slug'] ?? ''), trim($_POST['room'] ?? 'Cocina'),
+            $projectTitle, $slug, trim($_POST['room'] ?? 'Cocina'),
             trim($_POST['short_description'] ?? ''), trim($_POST['description'] ?? ''), $image,
             $proposalOne, $proposalTwo, trim($_POST['technologies'] ?? ''),
             (float)($_POST['price'] ?? 0), trim($_POST['currency'] ?? 'Bs'),
@@ -116,7 +143,7 @@ include __DIR__ . '/../includes/header.php';
                 <span>Comparte solamente el catálogo público, no el panel administrativo.</span>
             </div>
             <a href="../index.php#catalogo" target="_blank">Ver catálogo público ↗</a>
-            <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
+            <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>#detailGallery" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
         </div>
         <a class="back" href="index.php">← Volver al catálogo</a>
         <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>
@@ -124,16 +151,22 @@ include __DIR__ . '/../includes/header.php';
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <div class="form-grid">
                 <label>Título *
-                    <input name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna con isla" required>
+                    <input id="projectTitle" name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna con isla" required>
                     <small class="field-hint">Escribe un nombre breve y fácil de reconocer.</small>
                 </label>
                 <label>Slug *
-                    <input name="slug" value="<?= e($project['slug']) ?>" placeholder="cocina-moderna-con-isla" required>
-                    <small class="field-hint">Se usa en el enlace; escribe en minúsculas y separa con guiones.</small>
+                    <input id="projectSlug" name="slug" value="<?= e($project['slug']) ?>" placeholder="Se genera automáticamente" readonly required>
+                    <small class="field-hint">Se genera desde el título; si ya existe, se añade un número automáticamente.</small>
                 </label>
                 <label>Ambiente
-                    <input name="room" value="<?= e($project['room']) ?>" placeholder="Ej.: Cocina">
-                    <small class="field-hint">Ejemplos: cocina, sala o dormitorio.</small>
+                    <input name="room" list="projectRoomSuggestions" value="<?= e($project['room']) ?>" placeholder="Ej.: Cocina">
+                    <datalist id="projectRoomSuggestions">
+                        <option value="Cocina">
+                        <option value="Sala">
+                        <option value="Dormitorio">
+                        <option value="Área de bar">
+                    </datalist>
+                    <small class="field-hint">Escribe para ver sugerencias o selecciona un ambiente.</small>
                 </label>
                 <label>Categoría
                     <select name="category_id">

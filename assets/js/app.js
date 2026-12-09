@@ -138,6 +138,23 @@ document.querySelectorAll('.admin-form input[type="file"]').forEach(input => {
     });
 });
 
+const projectTitleInput = document.querySelector('#projectTitle');
+const projectSlugInput = document.querySelector('#projectSlug');
+
+if (projectTitleInput && projectSlugInput) {
+    const updateProjectSlug = () => {
+        projectSlugInput.value = projectTitleInput.value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+    };
+
+    projectTitleInput.addEventListener('input', updateProjectSlug);
+    updateProjectSlug();
+}
+
 const heroCarousel = document.querySelector('#heroCarousel');
 
 if (heroCarousel) {
@@ -161,9 +178,9 @@ if (heroCarousel) {
         window.setTimeout(() => {
             imageElement.src = slide.image;
             imageElement.alt = slide.title;
-            if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}`;
+            if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}#detailGallery`;
             titleElement.textContent = slide.title;
-            cardElement.href = `detail.php?id=${slide.id}`;
+            cardElement.href = `detail.php?id=${slide.id}#detailGallery`;
             dotsElement?.querySelectorAll('.hero-carousel-dot').forEach((dot, dotIndex) => {
                 const active = dotIndex === currentSlide;
                 dot.classList.toggle('active', active);
@@ -213,7 +230,7 @@ if (detailGallery) {
     const slides = track ? Array.from(track.querySelectorAll('.gallery-slide')) : [];
     const pagination = document.querySelector('#galleryPagination');
     const status = document.querySelector('#galleryStatus');
-    let currentSlide = 0;
+    let currentSlide = slides.length > 1 ? 1 : 0;
     let pointerStartX = null;
 
     const showGallerySlide = (index) => {
@@ -258,6 +275,12 @@ if (detailGallery) {
             showGallerySlide(currentSlide + 1);
         }
     });
+
+    showGallerySlide(currentSlide);
+    if (window.location.hash !== '#detailGallery') {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#detailGallery`);
+        detailGallery.scrollIntoView();
+    }
 }
 
 const categoryCarousel = document.querySelector('#categoryCarousel');
