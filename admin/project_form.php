@@ -37,25 +37,33 @@ function upload_project_image(string $field, ?string $current = ''): string
         throw new RuntimeException('Solo se permiten imágenes JPG, PNG, WEBP o GIF.');
     }
 
+    $id = bin2hex(random_bytes(16));
+    $bytes = file_get_contents($_FILES[$field]['tmp_name']);
+    if ($bytes === false) throw new RuntimeException('No se pudo leer la imagen.');
+
     if (DB_DRIVER === 'pgsql') {
-        $id = bin2hex(random_bytes(16));
-        $bytes = file_get_contents($_FILES[$field]['tmp_name']);
-        if ($bytes === false) throw new RuntimeException('No se pudo leer la imagen.');
         db()->prepare('INSERT INTO project_images (id,mime,content_base64) VALUES (?,?,?)')->execute([$id,$mime,base64_encode($bytes)]);
         return 'image.php?id=' . $id;
     }
 
-    $uploadDir = __DIR__ . '/../assets/uploads/';
-    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
-        throw new RuntimeException('No se pudo crear la carpeta de imágenes.');
-    }
+    $statement = db()->prepare('INSERT INTO project_images (id,mime,content) VALUES (?,?,?)');
+    $statement->bindValue(1, $id, PDO::PARAM_STR);
+    $statement->bindValue(2, $mime, PDO::PARAM_STR);
+    $statement->bindValue(3, $bytes, PDO::PARAM_LOB);
+    $statement->execute();
+    return 'image.php?id=' . $id;
+}
 
-    $filename = 'proyecto_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
-    if (!move_uploaded_file($_FILES[$field]['tmp_name'], $uploadDir . $filename)) {
-        throw new RuntimeException('No se pudo guardar la imagen.');
-    }
+function ensure_mysql_image_table(): void
+{
+    if (DB_DRIVER !== 'mysql') return;
 
-    return 'assets/uploads/' . $filename;
+    db()->exec("CREATE TABLE IF NOT EXISTS project_images (
+        id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+        mime VARCHAR(32) NOT NULL,
+        content LONGBLOB NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
 function project_slug_from_title(string $title): string
@@ -71,6 +79,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 
     try {
+        if (DB_DRIVER === 'mysql' && (
+            !empty($_FILES['image_file']['name']) ||
+            !empty($_FILES['proposal_one_file']['name']) ||
+            !empty($_FILES['proposal_two_file']['name'])
+        )) {
+            ensure_mysql_image_table();
+        }
         db()->beginTransaction();
         $image = upload_project_image('image_file', trim($_POST['image_url'] ?? $project['image_url']));
         $proposalOne = upload_project_image('proposal_one_file', trim($_POST['proposal_one_url'] ?? $project['proposal_one_url'] ?? ''));
@@ -194,6 +209,7 @@ include __DIR__ . '/../includes/header.php';
                 <textarea name="description" rows="4" placeholder="Ej.: Diseñamos una cocina funcional con muebles a medida, acabados cálidos y espacios de almacenamiento organizados." required><?= e($project['description']) ?></textarea>
                 <small class="field-hint">Describe la distribución, los acabados y los detalles importantes.</small>
             </label>
+            <p class="image-storage-note">Las imágenes que subas desde ahora se guardarán dentro de la base de datos. Actualizar o refrescar la página no las borra.</p>
             <div class="image-upload-grid">
                 <label>Estado actual *
                     <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= !$project['image_url'] ? 'required' : '' ?>>
