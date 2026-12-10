@@ -71,6 +71,9 @@ function public_image_url(string $path): string
 
     if (str_starts_with($path, '//')) return 'https:' . $path;
     $path = preg_replace('~^(?:(?:\.\./)|(?:\./))+~', '', $path) ?? $path;
+    if (preg_match('~^/?assets/uploads/([^/\\\\?#]+)$~i', $path, $match)) {
+        return public_url('media.php?file=' . rawurlencode(rawurldecode($match[1])));
+    }
     return public_url($path);
 }
 

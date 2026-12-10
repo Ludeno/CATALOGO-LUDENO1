@@ -13,7 +13,8 @@ $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
 $ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
 $ogDescription = 'Hola, conoce la propuesta ' . $project['title'] . ' de Lúdeno. Explora el estado actual y desliza para ver todas las imágenes del diseño.';
-$ogImage = public_preview_image([$project['proposal_one_url'], $project['proposal_two_url'], $project['image_url'], 'assets/images/logo-ludeno-oficial.png']);
+$ogImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']));
+if ($ogImage === '') $ogImage = public_preview_image(['assets/images/logo-ludeno-oficial.png']);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
 $ogUrl = public_url('detail.php?id=' . $id . '&preview=5');
 $base = '';
@@ -55,9 +56,8 @@ include __DIR__ . '/includes/header.php';
     </div>
     <section class="proposal-board" id="detailGallery" aria-label="Galería del proyecto" aria-roledescription="carrusel" tabindex="0">
         <header class="gallery-project-heading">
-            <p class="eyebrow">UNA PROPUESTA PREPARADA PARA TI</p>
+            <p class="eyebrow">UNA PROPUESTA PARA TI</p>
             <h1><?= e($project['title']) ?></h1>
-            <p class="client-project-message">Hola, aquí tienes la propuesta de <?= e($project['title']) ?> que preparamos para ti. Desliza las imágenes para ver el estado actual y las alternativas de diseño.</p>
         </header>
         <div class="gallery-viewport">
             <div class="gallery-track" id="detailGalleryTrack">
