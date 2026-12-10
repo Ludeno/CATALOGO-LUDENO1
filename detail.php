@@ -46,15 +46,13 @@ include __DIR__ . '/includes/header.php';
     <div class="detail-head">
         <div>
             <p class="eyebrow">DISEÑO DE MUEBLE · <?= e(strtoupper($project['room'])) ?></p>
-            <h1><?= e($project['title']) ?></h1>
             <p><?= e($project['description']) ?></p>
-        </div>
-        <div class="detail-price">
-            <small>INVERSIÓN ESTIMADA</small>
-            <strong><?= number_format((float)$project['price'], 0, ',', '.') ?> <?= e($project['currency']) ?></strong>
         </div>
     </div>
     <section class="proposal-board" id="detailGallery" aria-label="Galería del proyecto" aria-roledescription="carrusel" tabindex="0">
+        <header class="gallery-project-heading">
+            <h1><?= e($project['title']) ?></h1>
+        </header>
         <div class="gallery-viewport">
             <div class="gallery-track" id="detailGalleryTrack">
                 <?php foreach ($galleryImages as $index => $image): ?>
@@ -64,17 +62,20 @@ include __DIR__ . '/includes/header.php';
                     </figure>
                 <?php endforeach; ?>
             </div>
+            <?php if (count($galleryImages) > 1): ?>
+                <button type="button" class="gallery-arrow gallery-previous" id="galleryPrevious" aria-label="Imagen anterior">‹</button>
+                <button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="Imagen siguiente">›</button>
+                <div class="gallery-pagination" id="galleryPagination" aria-label="Elegir imagen">
+                    <?php foreach ($galleryImages as $index => $image): ?>
+                        <button type="button" class="gallery-dot<?= $index === 0 ? ' active' : '' ?>" data-slide="<?= $index ?>" aria-label="<?= e($image['label']) ?>" aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>"></button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
-        <?php if (count($galleryImages) > 1): ?>
-            <button type="button" class="gallery-arrow gallery-previous" id="galleryPrevious" aria-label="Imagen anterior">‹</button>
-            <button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="Imagen siguiente">›</button>
-            <div class="gallery-pagination" id="galleryPagination" aria-label="Elegir imagen">
-                <?php foreach ($galleryImages as $index => $image): ?>
-                    <button type="button" class="gallery-dot<?= $index === 0 ? ' active' : '' ?>" data-slide="<?= $index ?>" aria-label="<?= e($image['label']) ?>" aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>"></button>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-        <p class="gallery-hint">Usa las flechas o desliza para cambiar de propuesta</p>
+        <div class="detail-price gallery-project-price">
+            <small>PRECIO DEL PROYECTO</small>
+            <strong><?= number_format((float)$project['price'], 0, ',', '.') ?> <?= e($project['currency']) ?></strong>
+        </div>
         <span class="visually-hidden" id="galleryStatus" aria-live="polite"></span>
     </section>
     <div class="detail-footer">
