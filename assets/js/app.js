@@ -279,8 +279,17 @@ if (detailGallery) {
     showGallerySlide(currentSlide);
     if (window.location.hash !== '#detailGallery') {
         window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#detailGallery`);
-        detailGallery.scrollIntoView();
     }
+
+    const alignGalleryBelowNavbar = () => {
+        const navbar = document.querySelector('.navbar');
+        const navbarHeight = navbar ? navbar.getBoundingClientRect().height : 0;
+        const top = window.scrollY + detailGallery.getBoundingClientRect().top - navbarHeight - 10;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    };
+
+    requestAnimationFrame(() => requestAnimationFrame(alignGalleryBelowNavbar));
+    window.addEventListener('load', alignGalleryBelowNavbar, { once: true });
 }
 
 const categoryCarousel = document.querySelector('#categoryCarousel');

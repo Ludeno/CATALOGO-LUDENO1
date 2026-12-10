@@ -2132,6 +2132,31 @@ tbody tr:hover {
     padding: 9px;
   }
 
+  .gallery-project-heading {
+    margin-bottom: 8px;
+  }
+
+  .gallery-project-heading h1 {
+    font-size: clamp(1.65rem, 6vw, 2.15rem);
+  }
+
+  .gallery-slide {
+    height: clamp(260px, 43svh, 420px);
+  }
+
+  .gallery-pagination {
+    bottom: 20px;
+  }
+
+  .gallery-project-price {
+    margin-top: 8px;
+    padding: 10px 12px;
+  }
+
+  .gallery-project-price strong {
+    font-size: clamp(1.3rem, 5vw, 1.65rem);
+  }
+
   .gallery-arrow {
     display: grid;
     width: 48px;
