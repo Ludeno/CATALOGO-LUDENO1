@@ -338,7 +338,7 @@ if (categoryCarousel) {
     });
 }
 
-document.querySelectorAll('.share-button').forEach(button => {
+document.querySelectorAll('.share-button:not(.image-share-button)').forEach(button => {
     button.addEventListener('click', () => {
         const shareUrl = new URL(button.dataset.shareUrl, window.location.href).href;
         const title = button.dataset.shareTitle || document.title;
@@ -346,6 +346,46 @@ document.querySelectorAll('.share-button').forEach(button => {
         const message = `${introduction}\n${shareUrl}`;
         const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    });
+});
+
+document.querySelectorAll('.image-share-button').forEach(button => {
+    button.addEventListener('click', async () => {
+        const imageUrl = new URL(button.dataset.shareImage, window.location.href).href;
+        const shareUrl = new URL(button.dataset.shareUrl, window.location.href).href;
+        const title = button.dataset.shareTitle || document.title;
+        const introduction = button.dataset.shareMessage || `Hola, te comparto la propuesta de ${title}.`;
+
+        if (!navigator.share || !navigator.canShare) {
+            window.alert('Este navegador no permite enviar una foto como archivo. Usa “ENVIAR ENLACE” o inténtalo desde el teléfono.');
+            return;
+        }
+
+        button.disabled = true;
+        try {
+            const response = await fetch(imageUrl, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error('No se pudo cargar la foto.');
+
+            const image = await response.blob();
+            const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+            const extension = extensions[image.type] || 'jpg';
+            const filename = `Ludeno-propuesta-${Date.now()}.${extension}`;
+            const file = new File([image], filename, { type: image.type || 'image/jpeg' });
+            const shareData = {
+                files: [file],
+                title,
+                text: `${introduction}\n${shareUrl}`
+            };
+
+            if (!navigator.canShare(shareData)) throw new Error('El dispositivo no admite compartir fotos desde el navegador.');
+            await navigator.share(shareData);
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                window.alert(`${error.message || 'No se pudo compartir la foto.'} Puedes usar “ENVIAR ENLACE”.`);
+            }
+        } finally {
+            button.disabled = false;
+        }
     });
 });
 const whatsappFloat = document.querySelector('.whatsapp-float');

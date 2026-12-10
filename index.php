@@ -85,7 +85,9 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno. Desliza para ver las imágenes y propuestas." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <?php $categoryProjects = array_values(array_filter($projects, fn($project) => (int)$project['category_id'] === (int)$category['id'])); $categoryShareImage = $categoryProjects ? public_image_url((string)($categoryProjects[0]['proposal_one_url'] ?: $categoryProjects[0]['image_url'])) : ''; ?>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno. Desliza para ver las imágenes y propuestas." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR ENLACE ↗</button>
+                    <?php if ($categoryShareImage !== ''): ?><button class="share-button image-share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-image="<?= e($categoryShareImage) ?>" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno. Abre el enlace para ver las demás fotos." aria-label="Enviar foto grande de <?= e($category['name']) ?> con el enlace">FOTO + ENLACE ↗</button><?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -114,7 +116,9 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR ENLACE ↗</button>
+                        <?php $shareImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url'])); ?>
+                        <button class="share-button image-share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-image="<?= e($shareImage) ?>" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. El enlace te muestra las demás imágenes.">ENVIAR FOTO + ENLACE ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>
