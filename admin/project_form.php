@@ -158,7 +158,7 @@ include __DIR__ . '/../includes/header.php';
                 <span>Comparte solamente el catálogo público, no el panel administrativo.</span>
             </div>
             <a href="../index.php#catalogo" target="_blank">Ver catálogo público ↗</a>
-            <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>#detailGallery" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
+            <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>#proposalIntro" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
         </div>
         <a class="back" href="index.php">← Volver al catálogo</a>
         <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>

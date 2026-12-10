@@ -55,7 +55,7 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
     <section class="proposal-board" id="detailGallery" aria-label="Galería del proyecto" aria-roledescription="carrusel" tabindex="0">
-        <header class="gallery-project-heading">
+        <header class="gallery-project-heading" id="proposalIntro">
             <p class="eyebrow">UNA PROPUESTA PARA TI</p>
             <h1><?= e($project['title']) ?></h1>
         </header>
@@ -87,7 +87,7 @@ include __DIR__ . '/includes/header.php';
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
         <div class="detail-footer-actions">
-            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
+            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
             <a class="catalog-button" href="index.php#contacto">QUIERO UNA PROPUESTA ↗</a>
             <a class="catalog-button" href="index.php#contacto">COTIZAR PROPUESTA ↗</a>
         </div>
@@ -100,7 +100,7 @@ include __DIR__ . '/includes/header.php';
                 <?php foreach ($relatedProjects as $relatedProject): ?>
                     <article class="catalog-card">
                         <div class="catalog-image">
-                            <a class="catalog-image-link" href="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery" aria-label="Ver propuestas de <?= e($relatedProject['title']) ?>">
+                            <a class="catalog-image-link" href="detail.php?id=<?= (int)$relatedProject['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($relatedProject['title']) ?>">
                                 <img src="<?= e(public_image_url((string)$relatedProject['image_url'])) ?>" alt="<?= e($relatedProject['title']) ?>" loading="lazy">
                             </a>
                             <span class="room-badge"><?= e(strtoupper($relatedProject['room'])) ?></span>
@@ -118,8 +118,8 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         </div>
                         <div class="card-actions">
-                            <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#detailGallery" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($relatedProject['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
+                            <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
+                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($relatedProject['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
                         </div>
                     </article>
                 <?php endforeach; ?>

@@ -876,6 +876,7 @@ h2 em {
 
 .gallery-project-heading {
   margin: 0 0 14px;
+  scroll-margin-top: 100px;
 }
 
 .gallery-project-heading h1 {
@@ -2134,6 +2135,7 @@ tbody tr:hover {
 
   .gallery-project-heading {
     margin-bottom: 8px;
+    scroll-margin-top: 220px;
   }
 
   .gallery-project-heading h1 {

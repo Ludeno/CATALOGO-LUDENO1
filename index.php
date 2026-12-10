@@ -48,11 +48,11 @@ include __DIR__ . '/includes/header.php';
     </div>
     <div class="hero-visual" id="heroCarousel" aria-roledescription="carousel" aria-label="Proyectos destacados">
         <?php if (!empty($projects)): $featuredProject = $projects[0]; ?>
-            <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#detailGallery">
+            <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
             <img id="heroCarouselImage" src="<?= e(public_image_url((string)$featuredProject['image_url'])) ?>" alt="<?= e($featuredProject['title']) ?>">
             </a>
             <span class="hero-visual-badge">DISEÑO A TU MEDIDA</span>
-            <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#detailGallery">
+            <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
                 <span>PROYECTO DESTACADO</span>
                 <strong id="heroCarouselTitle"><?= e($featuredProject['title']) ?></strong>
                 <span>Descubrir propuesta <b>↗</b></span>
@@ -95,7 +95,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($projects as $project): ?>
                 <article class="catalog-card" data-category="<?= (int)$project['category_id'] ?>" data-search="<?= e($project['title'] . ' ' . $project['room'] . ' ' . ($project['category_name'] ?? '') . ' ' . $project['short_description']) ?>">
                     <div class="catalog-image">
-                        <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery" aria-label="Ver propuestas de <?= e($project['title']) ?>">
+                        <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($project['title']) ?>">
                             <img src="<?= e(public_image_url((string)$project['image_url'])) ?>" alt="<?= e($project['title']) ?>">
                         </a>
                         <span class="room-badge"><?= e(strtoupper($project['room'])) ?></span>
@@ -113,8 +113,8 @@ include __DIR__ . '/includes/header.php';
                         </div>
                     </div>
                     <div class="card-actions">
-                        <a href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP ↗</button>
+                        <a href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

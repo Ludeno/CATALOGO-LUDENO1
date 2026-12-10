@@ -178,9 +178,9 @@ if (heroCarousel) {
         window.setTimeout(() => {
             imageElement.src = slide.image;
             imageElement.alt = slide.title;
-            if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}#detailGallery`;
+            if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             titleElement.textContent = slide.title;
-            cardElement.href = `detail.php?id=${slide.id}#detailGallery`;
+            cardElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             dotsElement?.querySelectorAll('.hero-carousel-dot').forEach((dot, dotIndex) => {
                 const active = dotIndex === currentSlide;
                 dot.classList.toggle('active', active);
@@ -230,6 +230,7 @@ if (detailGallery) {
     const slides = track ? Array.from(track.querySelectorAll('.gallery-slide')) : [];
     const pagination = document.querySelector('#galleryPagination');
     const status = document.querySelector('#galleryStatus');
+    const proposalIntro = document.querySelector('#proposalIntro');
     let currentSlide = slides.length > 1 ? 1 : 0;
     let pointerStartX = null;
 
@@ -277,14 +278,15 @@ if (detailGallery) {
     });
 
     showGallerySlide(currentSlide);
-    if (window.location.hash !== '#detailGallery') {
-        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#detailGallery`);
+    if (window.location.hash !== '#proposalIntro') {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#proposalIntro`);
     }
 
     const alignGalleryBelowNavbar = () => {
         const navbar = document.querySelector('.navbar');
         const navbarHeight = navbar ? navbar.getBoundingClientRect().height : 0;
-        const top = window.scrollY + detailGallery.getBoundingClientRect().top - navbarHeight - 10;
+        const target = proposalIntro || detailGallery;
+        const top = window.scrollY + target.getBoundingClientRect().top - navbarHeight - 10;
         window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
     };
 
