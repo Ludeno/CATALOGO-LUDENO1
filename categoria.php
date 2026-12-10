@@ -31,9 +31,10 @@ foreach ($projects as $project) {
 foreach ($projects as $project) {
     $categoryImageCandidates[] = $project['image_url'];
 }
+$categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
 $ogImage = public_preview_image($categoryImageCandidates);
-$previewVersion = ($_GET['preview'] ?? '') === '4' ? '&preview=4' : '';
-$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . $previewVersion);
+if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
+$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . '&preview=5');
 $base = '';
 
 include __DIR__ . '/includes/header.php';
@@ -52,14 +53,14 @@ include __DIR__ . '/includes/header.php';
                 <div class="category-carousel-viewport">
                     <div class="category-carousel-track" id="categoryCarouselTrack">
                         <?php foreach ($projects as $index => $project): ?>
-                            <?php $previewImage = $project['proposal_one_url'] ?: $project['image_url']; ?>
+                            <?php $previewImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url'])); ?>
                             <article class="category-project-slide"<?= $index === 0 ? ' id="fotos"' : '' ?> role="group" aria-roledescription="diapositiva" aria-label="Propuesta <?= $index + 1 ?> de <?= count($projects) ?>">
                                 <div class="category-project-title">
                                     <p class="current-label">DISEÑO A MEDIDA · <?= e(strtoupper($category['name'])) ?></p>
                                     <h2><?= e($project['title']) ?></h2>
                                 </div>
                                 <div class="category-project-visual">
-                                    <img src="<?= e($previewImage) ?>" alt="Primera propuesta de <?= e($project['title']) ?>"<?= $index === 0 ? '' : ' loading="lazy"' ?>>
+                                    <img src="<?= e($previewImage) ?>" alt="Primera propuesta de <?= e($project['title']) ?>" loading="eager" decoding="async">
                                     <span>PROPUESTA 01</span>
                                 </div>
                                 <div class="category-project-info">

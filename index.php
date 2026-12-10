@@ -28,8 +28,10 @@ if (is_string($requestedCategory)) {
         }
         $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
         $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';
+        $categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
         $ogImage = public_preview_image($categoryImageCandidates);
-        $previewVersion = ($_GET['preview'] ?? '') === '4' ? '&preview=4' : '';
+        if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
+        $previewVersion = ($_GET['preview'] ?? '') === '5' ? '&preview=5' : '';
         $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']) . $previewVersion);
         break;
     }
@@ -47,7 +49,7 @@ include __DIR__ . '/includes/header.php';
     <div class="hero-visual" id="heroCarousel" aria-roledescription="carousel" aria-label="Proyectos destacados">
         <?php if (!empty($projects)): $featuredProject = $projects[0]; ?>
             <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#detailGallery">
-                <img id="heroCarouselImage" src="<?= e($featuredProject['image_url']) ?>" alt="<?= e($featuredProject['title']) ?>">
+            <img id="heroCarouselImage" src="<?= e(public_image_url((string)$featuredProject['image_url'])) ?>" alt="<?= e($featuredProject['title']) ?>">
             </a>
             <span class="hero-visual-badge">DISEÑO A TU MEDIDA</span>
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#detailGallery">
@@ -64,7 +66,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselNext" aria-label="Proyecto siguiente">›</button>
             </div>
-            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => $project['image_url']], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)$project['image_url'])], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
         <?php else: ?>
             <div class="hero-empty" aria-hidden="true">LÚDENO</div>
         <?php endif; ?>
@@ -83,7 +85,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=4#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno. Desliza para ver las imágenes y propuestas." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -94,7 +96,7 @@ include __DIR__ . '/includes/header.php';
                 <article class="catalog-card" data-category="<?= (int)$project['category_id'] ?>" data-search="<?= e($project['title'] . ' ' . $project['room'] . ' ' . ($project['category_name'] ?? '') . ' ' . $project['short_description']) ?>">
                     <div class="catalog-image">
                         <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery" aria-label="Ver propuestas de <?= e($project['title']) ?>">
-                            <img src="<?= e($project['image_url']) ?>" alt="<?= e($project['title']) ?>">
+                            <img src="<?= e(public_image_url((string)$project['image_url'])) ?>" alt="<?= e($project['title']) ?>">
                         </a>
                         <span class="room-badge"><?= e(strtoupper($project['room'])) ?></span>
                         <span class="proposal-badge">PROPUESTA</span>
@@ -112,7 +114,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=4#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

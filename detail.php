@@ -12,10 +12,10 @@ if (!$project) {
 $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
 $ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
-$ogDescription = $project['short_description'] . ' Conoce la propuesta completa de diseño a medida de Lúdeno.';
-$ogImage = public_preview_image([$project['proposal_one_url'], $project['proposal_two_url'], $project['image_url']]);
-$previewVersion = ($_GET['preview'] ?? '') === '4' ? '&preview=4' : '';
-$ogUrl = public_url('detail.php?id=' . $id . $previewVersion);
+$ogDescription = 'Hola, conoce la propuesta ' . $project['title'] . ' de Lúdeno. Explora el estado actual y desliza para ver todas las imágenes del diseño.';
+$ogImage = public_preview_image([$project['proposal_one_url'], $project['proposal_two_url'], $project['image_url'], 'assets/images/logo-ludeno-oficial.png']);
+if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
+$ogUrl = public_url('detail.php?id=' . $id . '&preview=5');
 $base = '';
 $galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];
 foreach ([
@@ -26,6 +26,10 @@ foreach ([
         $galleryImages[] = $proposal;
     }
 }
+foreach ($galleryImages as &$galleryImage) {
+    $galleryImage['url'] = public_image_url((string)$galleryImage['url']);
+}
+unset($galleryImage);
 $relatedProjects = [];
 $relatedLabel = $project['category_name'] ?: $project['room'];
 if (!empty($project['category_id'])) {
@@ -51,14 +55,16 @@ include __DIR__ . '/includes/header.php';
     </div>
     <section class="proposal-board" id="detailGallery" aria-label="Galería del proyecto" aria-roledescription="carrusel" tabindex="0">
         <header class="gallery-project-heading">
+            <p class="eyebrow">UNA PROPUESTA PREPARADA PARA TI</p>
             <h1><?= e($project['title']) ?></h1>
+            <p class="client-project-message">Hola, aquí tienes la propuesta de <?= e($project['title']) ?> que preparamos para ti. Desliza las imágenes para ver el estado actual y las alternativas de diseño.</p>
         </header>
         <div class="gallery-viewport">
             <div class="gallery-track" id="detailGalleryTrack">
                 <?php foreach ($galleryImages as $index => $image): ?>
                     <figure class="gallery-slide" role="group" aria-roledescription="diapositiva" aria-label="<?= $index + 1 ?> de <?= count($galleryImages) ?>">
                         <span><?= e($image['label']) ?></span>
-                        <img src="<?= e($image['url']) ?>" alt="<?= e($image['alt']) ?>" draggable="false">
+                        <img src="<?= e($image['url']) ?>" alt="<?= e($image['alt']) ?>" loading="eager" decoding="async" draggable="false">
                     </figure>
                 <?php endforeach; ?>
             </div>
@@ -81,7 +87,7 @@ include __DIR__ . '/includes/header.php';
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
         <div class="detail-footer-actions">
-            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=4#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($project['title']) ?>.">ENVIAR POR WHATSAPP</button>
+            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#detailGallery" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
             <a class="catalog-button" href="index.php#contacto">QUIERO UNA PROPUESTA ↗</a>
             <a class="catalog-button" href="index.php#contacto">COTIZAR PROPUESTA ↗</a>
         </div>
@@ -95,7 +101,7 @@ include __DIR__ . '/includes/header.php';
                     <article class="catalog-card">
                         <div class="catalog-image">
                             <a class="catalog-image-link" href="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery" aria-label="Ver propuestas de <?= e($relatedProject['title']) ?>">
-                                <img src="<?= e($relatedProject['image_url']) ?>" alt="<?= e($relatedProject['title']) ?>" loading="lazy">
+                                <img src="<?= e(public_image_url((string)$relatedProject['image_url'])) ?>" alt="<?= e($relatedProject['title']) ?>" loading="lazy">
                             </a>
                             <span class="room-badge"><?= e(strtoupper($relatedProject['room'])) ?></span>
                             <span class="proposal-badge">PROPUESTA</span>
@@ -113,7 +119,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div class="card-actions">
                             <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#detailGallery">VER PROPUESTAS <span>↗</span></a>
-                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=4#detailGallery" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto esta propuesta de diseño de Lúdeno: <?= e($relatedProject['title']) ?>.">ENVIAR POR WHATSAPP</button>
+                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#detailGallery" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($relatedProject['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
                         </div>
                     </article>
                 <?php endforeach; ?>

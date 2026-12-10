@@ -51,6 +51,29 @@ function public_url(string $path = ''): string
     return $base . '/' . ltrim($path, '/');
 }
 
+function public_image_url(string $path): string
+{
+    $path = trim($path);
+    if ($path === '') return '';
+
+    if (preg_match('~^https?://~i', $path)) {
+        $parts = parse_url($path);
+        $host = strtolower((string)($parts['host'] ?? ''));
+        if (!in_array($host, ['localhost', '127.0.0.1', '::1'], true)) return $path;
+
+        $localPath = rawurldecode((string)($parts['path'] ?? ''));
+        if (preg_match('~/(assets/.*|image\.php)$~i', $localPath, $match)) {
+            $path = $match[1] . (!empty($parts['query']) ? '?' . $parts['query'] : '');
+        } else {
+            return '';
+        }
+    }
+
+    if (str_starts_with($path, '//')) return 'https:' . $path;
+    $path = preg_replace('~^(?:(?:\.\./)|(?:\./))+~', '', $path) ?? $path;
+    return public_url($path);
+}
+
 function public_preview_image(array $candidates): string
 {
     $root = realpath(__DIR__ . DIRECTORY_SEPARATOR . '..');
@@ -59,16 +82,24 @@ function public_preview_image(array $candidates): string
         if (!is_string($candidate) || trim($candidate) === '') continue;
         $candidate = trim($candidate);
 
-        if (preg_match('~^(?:https?:)?//~i', $candidate)) return $candidate;
+        if (preg_match('~^(?:https?:)?//~i', $candidate)) {
+            $parts = parse_url(str_starts_with($candidate, '//') ? 'https:' . $candidate : $candidate);
+            $host = strtolower((string)($parts['host'] ?? ''));
+            if (!in_array($host, ['localhost', '127.0.0.1', '::1'], true)) return $candidate;
+            $localPath = rawurldecode((string)($parts['path'] ?? ''));
+            if (!preg_match('~/(assets/.*|image\.php)$~i', $localPath, $match)) continue;
+            $candidate = $match[1] . (!empty($parts['query']) ? '?' . $parts['query'] : '');
+        }
         if (preg_match('~^image\.php\?id=[a-f0-9]+$~i', $candidate) && is_file(__DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'image.php')) {
-            return $candidate;
+            return public_image_url($candidate);
         }
 
         if ($root === false) continue;
-        $relativePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($candidate, '/\\'));
+        $candidatePath = preg_replace('~^(?:(?:\.\./)|(?:\./))+~', '', $candidate) ?? $candidate;
+        $relativePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($candidatePath, '/\\'));
         $imagePath = realpath($root . DIRECTORY_SEPARATOR . $relativePath);
         if ($imagePath !== false && str_starts_with($imagePath, $root . DIRECTORY_SEPARATOR) && is_file($imagePath)) {
-            return $candidate;
+            return public_image_url($candidatePath);
         }
     }
 

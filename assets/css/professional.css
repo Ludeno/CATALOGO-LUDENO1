@@ -886,6 +886,17 @@ h2 em {
   letter-spacing: -.03em;
 }
 
+.gallery-project-heading .eyebrow {
+  margin: 0 0 4px;
+}
+
+.client-project-message {
+  margin: 9px 0 0;
+  color: #625d53;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
 .gallery-viewport {
   position: relative;
   overflow: hidden;
