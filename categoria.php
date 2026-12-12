@@ -18,6 +18,14 @@ if (!$category) {
 $projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY featured DESC, created_at DESC');
 $projectsQuery->execute([(int)$category['id']]);
 $projects = $projectsQuery->fetchAll();
+$returnProjectId = filter_var($_GET['volver'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+$returnProjectIndex = null;
+foreach ($projects as $index => $project) {
+    if ((int)$project['id'] === $returnProjectId) {
+        $returnProjectIndex = $index;
+        break;
+    }
+}
 
 $title = 'Propuestas de ' . $category['name'] . ' | Lúdeno';
 $description = 'Explora diseños de ' . lcfirst($category['name']) . ' a medida. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
@@ -47,9 +55,13 @@ include __DIR__ . '/includes/header.php';
                     <p class="eyebrow">DISEÑOS A MEDIDA · <?= e(strtoupper($category['name'])) ?></p>
                     <h1>Propuestas de <em><?= e($category['name']) ?></em></h1>
                 </div>
-                <a class="category-back-link" href="index.php#catalogo">VOLVER AL PORTAFOLIO</a>
+                <?php if ($returnProjectIndex !== null): ?>
+                    <a class="category-back-link" href="detail.php?id=<?= $returnProjectId ?>#proposalIntro">VOLVER A MI PROPUESTA</a>
+                <?php else: ?>
+                    <a class="category-back-link" href="index.php#catalogo">VOLVER AL PORTAFOLIO</a>
+                <?php endif; ?>
             </div>
-            <div class="category-carousel" id="categoryCarousel" aria-roledescription="carrusel" aria-label="Galería de propuestas" tabindex="0">
+            <div class="category-carousel" id="categoryCarousel" data-initial-slide="<?= $returnProjectIndex ?? 0 ?>" aria-roledescription="carrusel" aria-label="Galería de propuestas" tabindex="0">
                 <div class="category-carousel-viewport">
                     <div class="category-carousel-track" id="categoryCarouselTrack">
                         <?php foreach ($projects as $index => $project): ?>

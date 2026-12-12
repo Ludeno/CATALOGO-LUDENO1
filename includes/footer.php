@@ -2,8 +2,8 @@
 <?php if (!($admin ?? false) && basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin'): ?>
     <?php
     $whatsappMessage = isset($project['title'])
-        ? 'Hola, me interesa el proyecto ' . $project['title'] . '. ¿Podrían darme más información?'
-        : 'Hola, quisiera información sobre sus propuestas de diseño.';
+        ? 'La propuesta de ' . $project['title']
+        : 'Propuestas de diseño Lúdeno';
     ?>
     <a class="admin-float" href="<?= e(($base ?? '') . (is_logged_in() ? 'admin/index.php' : 'admin/login.php')) ?>" aria-label="Ir al administrador" title="Administrador">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

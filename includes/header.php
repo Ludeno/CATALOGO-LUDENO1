@@ -31,11 +31,12 @@ $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.css') ?>">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css') ?>">
-<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>"></head><body>
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>"></head><body<?= !empty($proposalPage) ? ' class="proposal-view"' : '' ?>>
 <?php if (!($admin ?? false) && basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin'): ?>
 <nav class="navbar" aria-label="Navegación principal">
     <a class="logo-link" href="<?= e(($base ?? '') . 'index.php') ?>"><img class="logo-image" src="<?= e(($base ?? '') . 'assets/images/logo-ludeno-oficial.png') ?>" alt="Lúdeno Ingeniería en Vidrio y Aluminio"></a>
-    <div class="nav-links">
+    <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="primaryNavLinks" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+    <div class="nav-links" id="primaryNavLinks">
         <a class="catalog-nav-link" href="<?= e(($base ?? '') . 'index.php#catalogo') ?>">Catálogo</a>
         <a href="<?= e(($base ?? '') . 'index.php#contacto') ?>">Contacto</a>
         <?php if (is_logged_in()): ?>

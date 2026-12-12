@@ -1,4 +1,11 @@
 const catalogCards = Array.from(document.querySelectorAll('.catalog-section .catalog-card'));
+const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
+mobileMenuToggle?.addEventListener('click', () => {
+    const expanded = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
+    mobileMenuToggle.setAttribute('aria-expanded', String(!expanded));
+    mobileMenuToggle.setAttribute('aria-label', expanded ? 'Abrir menú' : 'Cerrar menú');
+    document.querySelector('.navbar')?.classList.toggle('menu-open', !expanded);
+});
 const catalogSearch = document.querySelector('#catalogSearch');
 const catalogSearchEmpty = document.querySelector('#catalogSearchEmpty');
 const catalogFilters = Array.from(document.querySelectorAll('.catalog-section .filter'));
@@ -163,6 +170,7 @@ if (heroCarousel) {
     const imageLinkElement = document.querySelector('#heroCarouselImageLink');
     const cardElement = document.querySelector('#heroCarouselCard');
     const titleElement = document.querySelector('#heroCarouselTitle');
+    const priceElement = document.querySelector('#heroCarouselPrice');
     const dotsElement = document.querySelector('#heroCarouselDots');
     const slides = dataElement ? JSON.parse(dataElement.textContent) : [];
     let currentSlide = 0;
@@ -180,6 +188,7 @@ if (heroCarousel) {
             imageElement.alt = slide.title;
             if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             titleElement.textContent = slide.title;
+            if (priceElement) priceElement.textContent = slide.price || '';
             cardElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             dotsElement?.querySelectorAll('.hero-carousel-dot').forEach((dot, dotIndex) => {
                 const active = dotIndex === currentSlide;
@@ -300,7 +309,7 @@ if (categoryCarousel) {
     const track = document.querySelector('#categoryCarouselTrack');
     const slides = track ? Array.from(track.querySelectorAll('.category-project-slide')) : [];
     const status = document.querySelector('#categoryCarouselStatus');
-    let currentSlide = 0;
+    let currentSlide = Number(categoryCarousel.dataset.initialSlide || 0);
     let pointerStartX = null;
 
     const showCategorySlide = index => {
@@ -309,6 +318,8 @@ if (categoryCarousel) {
         track.style.transform = `translateX(-${currentSlide * 100}%)`;
         if (status) status.textContent = `Propuesta ${currentSlide + 1} de ${slides.length}`;
     };
+
+    showCategorySlide(currentSlide);
 
     document.querySelector('#categoryCarouselPrevious')?.addEventListener('click', () => showCategorySlide(currentSlide - 1));
     document.querySelector('#categoryCarouselNext')?.addEventListener('click', () => showCategorySlide(currentSlide + 1));
@@ -342,7 +353,7 @@ document.querySelectorAll('.share-button').forEach(button => {
     button.addEventListener('click', () => {
         const shareUrl = new URL(button.dataset.shareUrl, window.location.href).href;
         const title = button.dataset.shareTitle || document.title;
-        const introduction = button.dataset.shareMessage || `Hola, te comparto una propuesta de diseño de Lúdeno: ${title}.`;
+        const introduction = button.dataset.shareMessage || `La propuesta de ${title}`;
         const message = `${introduction}\n${shareUrl}`;
         const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank', 'noopener,noreferrer');

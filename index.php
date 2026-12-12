@@ -51,11 +51,11 @@ include __DIR__ . '/includes/header.php';
             <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
             <img id="heroCarouselImage" src="<?= e(public_image_url((string)$featuredProject['image_url'])) ?>" alt="<?= e($featuredProject['title']) ?>">
             </a>
-            <span class="hero-visual-badge">DISEÑO A TU MEDIDA</span>
+            <span class="hero-visual-badge">UNA PROPUESTA PARA TI</span>
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
                 <span>PROYECTO DESTACADO</span>
                 <strong id="heroCarouselTitle"><?= e($featuredProject['title']) ?></strong>
-                <span>Descubrir propuesta <b>↗</b></span>
+                <span class="hero-project-price">PRECIO DEL PROYECTO <b id="heroCarouselPrice"><?= number_format((float)$featuredProject['price'], 0, ',', '.') ?> <?= e($featuredProject['currency']) ?></b></span>
             </a>
             <div class="hero-carousel-controls">
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselPrev" aria-label="Proyecto anterior">‹</button>
@@ -66,7 +66,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselNext" aria-label="Proyecto siguiente">›</button>
             </div>
-            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)$project['image_url'])], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)$project['image_url']), 'price' => number_format((float)$project['price'], 0, ',', '.') . ' ' . $project['currency']], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
         <?php else: ?>
             <div class="hero-empty" aria-hidden="true">LÚDENO</div>
         <?php endif; ?>
@@ -85,7 +85,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="Catálogo de <?= e($category['name']) ?>" data-share-message="Hola, te comparto esta propuesta de <?= e(lcfirst($category['name'])) ?> de Lúdeno. Desliza para ver las imágenes y propuestas." aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="<?= e($category['name']) ?>" data-share-message="La propuesta de <?= e(lcfirst($category['name'])) ?>" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -114,7 +114,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?>">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

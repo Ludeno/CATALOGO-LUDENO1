@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/config/config.php';
 $id = (int)($_GET['id'] ?? 0);
-$q = db()->prepare('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id WHERE p.id=?');
+$q = db()->prepare('SELECT p.*, c.name category_name, c.slug category_slug FROM projects p LEFT JOIN categories c ON c.id=p.category_id WHERE p.id=?');
 $q->execute([$id]);
 $project = $q->fetch();
 if (!$project) {
@@ -18,6 +18,7 @@ if ($ogImage === '') $ogImage = public_preview_image(['assets/images/logo-ludeno
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
 $ogUrl = public_url('detail.php?id=' . $id . '&preview=5');
 $base = '';
+$proposalPage = true;
 $galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];
 foreach ([
     ['label' => 'PROPUESTA 01', 'url' => $project['proposal_one_url'], 'alt' => 'Propuesta 1'],
@@ -84,10 +85,13 @@ include __DIR__ . '/includes/header.php';
         </div>
         <span class="visually-hidden" id="galleryStatus" aria-live="polite"></span>
     </section>
+    <?php if (!empty($project['category_slug'])): ?>
+        <a class="proposal-more-link" href="categoria.php?slug=<?= rawurlencode($project['category_slug']) ?>&amp;volver=<?= $id ?>">Ver más propuestas de <?= e(lcfirst($project['category_name'])) ?> <span>↗</span></a>
+    <?php endif; ?>
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
         <div class="detail-footer-actions">
-            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($project['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
+            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?>">ENVIAR POR WHATSAPP</button>
             <a class="catalog-button" href="index.php#contacto">QUIERO UNA PROPUESTA ↗</a>
             <a class="catalog-button" href="index.php#contacto">COTIZAR PROPUESTA ↗</a>
         </div>
@@ -119,7 +123,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div class="card-actions">
                             <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="Hola, te comparto la propuesta de <?= e($relatedProject['title']) ?>. Al abrir el enlace podrás deslizar para ver todas las imágenes.">ENVIAR POR WHATSAPP</button>
+                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="La propuesta de <?= e($relatedProject['title']) ?>">ENVIAR POR WHATSAPP</button>
                         </div>
                     </article>
                 <?php endforeach; ?>
