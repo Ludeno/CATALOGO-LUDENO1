@@ -23,9 +23,20 @@ DB_USER=USUARIO_DE_LA_BASE
 DB_PASS=CONTRASENA_DE_LA_BASE
 APP_NAME=Ludeno
 APP_URL=https://TU-DOMINIO
+LUDENO_WEBSITE_URL=https://TU-DOMINIO
+LUDENO_FACEBOOK_URL=
+LUDENO_TIKTOK_URL=
+LUDENO_INSTAGRAM_URL=
+LUDENO_YOUTUBE_URL=
 ```
 
 No subas este `.env` a Git. El archivo `.htaccess` del proyecto bloquea su lectura desde el navegador.
+
+## 3.1 Actualizar precios y referencia de cada cotización
+
+Si la base ya contiene proyectos, importa una sola vez `migrate_quote_details_mysql.sql` desde phpMyAdmin. Agrega los precios de Propuesta 01 y 02 y la referencia breve; el precio anterior se copia como valor inicial en ambas propuestas. El estado actual queda sin precio. No vuelvas a ejecutar la migración después de agregar las columnas.
+
+Al abrir la propuesta en el panel, puedes cambiar esos montos por separado. La referencia admite hasta 160 caracteres y aparece en la cotización en un máximo de dos líneas.
 
 ## 4. Persistencia de imágenes nuevas
 

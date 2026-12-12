@@ -28,10 +28,13 @@ if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=
 $ogUrl = public_url('detail.php?slug=' . rawurlencode($project['slug']));
 $base = '';
 $proposalPage = true;
-$galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];
+$galleryImages = [[
+    'label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual',
+    'price' => $project['price_current'] ?? null, 'is_current' => true,
+]];
 foreach ([
-    ['label' => 'PROPUESTA 01', 'url' => $project['proposal_one_url'], 'alt' => 'Propuesta 1'],
-    ['label' => 'PROPUESTA 02', 'url' => $project['proposal_two_url'], 'alt' => 'Propuesta 2'],
+    ['label' => 'PROPUESTA 01', 'url' => $project['proposal_one_url'], 'alt' => 'Propuesta 1', 'price' => $project['price_proposal_one'] ?? null],
+    ['label' => 'PROPUESTA 02', 'url' => $project['proposal_two_url'], 'alt' => 'Propuesta 2', 'price' => $project['price_proposal_two'] ?? null],
 ] as $proposal) {
     if (!empty($proposal['url']) && !in_array($proposal['url'], array_column($galleryImages, 'url'), true)) {
         $galleryImages[] = $proposal;
@@ -39,8 +42,23 @@ foreach ([
 }
 foreach ($galleryImages as &$galleryImage) {
     $galleryImage['url'] = public_image_url((string)$galleryImage['url']);
+    $galleryImage['formatted_price'] = $galleryImage['price'] !== null && $galleryImage['price'] !== ''
+        ? number_format((float)$galleryImage['price'], 0, ',', '.') . ' ' . $project['currency']
+        : '';
 }
 unset($galleryImage);
+$initialGalleryIndex = count($galleryImages) > 1 ? 1 : 0;
+$initialQuotePrice = $galleryImages[$initialGalleryIndex]['formatted_price']
+    ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar');
+$quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((string)$project['short_description']);
+$socialConfig = require __DIR__ . '/config/social_links.php';
+$socialProfiles = [];
+foreach (['Facebook', 'TikTok', 'Instagram', 'YouTube', 'Web'] as $network) {
+    $url = trim((string)($socialConfig[$network] ?? ''));
+    if ($url !== '' && filter_var($url, FILTER_VALIDATE_URL) && preg_match('~^https?://~i', $url)) {
+        $socialProfiles[$network] = $url;
+    }
+}
 $relatedProjects = [];
 $relatedLabel = $project['category_name'] ?: $project['room'];
 if (!empty($project['category_id'])) {
@@ -69,10 +87,17 @@ include __DIR__ . '/includes/header.php';
             <p class="eyebrow">COTIZACIÓN PERSONALIZADA · LÚDENO</p>
             <h1><?= e($project['title']) ?></h1>
         </header>
+        <div class="detail-price gallery-project-price">
+            <small>PRECIO</small>
+            <strong id="galleryProjectPrice" aria-live="polite"><?= e($initialQuotePrice) ?></strong>
+        </div>
+        <?php if ($quoteReference !== ''): ?>
+            <p class="quote-reference" id="quoteReference"><?= e($quoteReference) ?></p>
+        <?php endif; ?>
         <div class="gallery-viewport">
             <div class="gallery-track" id="detailGalleryTrack">
                 <?php foreach ($galleryImages as $index => $image): ?>
-                    <figure class="gallery-slide" role="group" aria-roledescription="diapositiva" aria-label="<?= $index + 1 ?> de <?= count($galleryImages) ?>">
+                    <figure class="gallery-slide" data-price="<?= e($image['formatted_price']) ?>" data-current="<?= !empty($image['is_current']) ? 'true' : 'false' ?>" role="group" aria-roledescription="diapositiva" aria-label="<?= $index + 1 ?> de <?= count($galleryImages) ?>">
                         <span><?= e($image['label']) ?></span>
                         <img src="<?= e($image['url']) ?>" alt="<?= e($image['alt']) ?>" loading="eager" decoding="async" draggable="false">
                     </figure>
@@ -88,15 +113,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
         </div>
-        <div class="detail-price gallery-project-price">
-            <small>PRECIO</small>
-            <strong><?= number_format((float)$project['price'], 0, ',', '.') ?> <?= e($project['currency']) ?></strong>
-        </div>
         <a class="quote-whatsapp-cta" href="<?= e('https://wa.me/59174850831?text=' . rawurlencode('Me interesa la propuesta de ' . $project['title'])) ?>" target="_blank" rel="noopener noreferrer">
             <span class="quote-whatsapp-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16.02 3C9.39 3 4 8.39 4 15.02c0 2.11.55 4.17 1.59 5.98L4 27l6.15-1.61c1.77.97 3.77 1.48 5.87 1.48h.01c6.62 0 12.01-5.39 12.01-12.02 0-3.21-1.25-6.22-3.52-8.49A11.93 11.93 0 0 0 16.02 3zm0 21.84c-1.83 0-3.63-.49-5.19-1.42l-.37-.22-3.65.96.97-3.56-.24-.37a9.78 9.78 0 0 1-1.5-5.21c0-5.4 4.4-9.8 9.8-9.8 2.62 0 5.08 1.02 6.93 2.87a9.75 9.75 0 0 1 2.87 6.94c0 5.4-4.4 9.8-9.8 9.8zm5.38-7.34c-.29-.15-1.72-.85-1.99-.95-.27-.1-.46-.15-.65.15-.19.29-.75.95-.92 1.15-.17.19-.34.22-.63.07-.29-.15-1.23-.45-2.34-1.44-.86-.77-1.44-1.72-1.61-2.01-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.15-.17.19-.29.29-.49.1-.19.05-.36-.02-.51-.07-.15-.65-1.57-.89-2.15-.23-.56-.47-.49-.65-.5h-.56c-.19 0-.51.07-.78.36-.27.29-1.02 1-1.02 2.43s1.04 2.82 1.19 3.01c.15.19 2.05 3.13 4.97 4.39.69.3 1.23.48 1.65.61.69.22 1.32.19 1.82.12.56-.08 1.72-.7 1.96-1.38.24-.68.24-1.26.17-1.38-.07-.12-.27-.19-.56-.34z"/></svg></span>
             <span><small>¿TE GUSTÓ ESTA PROPUESTA?</small><strong>HABLEMOS POR WHATSAPP</strong></span>
             <span class="quote-whatsapp-arrow" aria-hidden="true">↗</span>
         </a>
+        <?php if ($socialProfiles): ?>
+            <nav class="quote-social-links" aria-label="Redes y página web de Lúdeno">
+                <?php foreach ($socialProfiles as $network => $url): ?>
+                    <a href="<?= e($url) ?>" target="_blank" rel="noopener noreferrer" aria-label="Lúdeno en <?= e($network) ?>" title="<?= e($network) ?>">
+                        <span aria-hidden="true"><?= $network === 'Facebook' ? 'f' : ($network === 'TikTok' ? '♪' : ($network === 'Instagram' ? '◎' : ($network === 'YouTube' ? '▶' : '⌂'))) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
         <span class="visually-hidden" id="galleryStatus" aria-live="polite"></span>
     </section>
     <?php if (!empty($project['category_slug'])): ?>

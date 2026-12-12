@@ -7,7 +7,9 @@ $id = (int)($_GET['id'] ?? 0);
 $project = [
     'title' => '', 'slug' => '', 'room' => 'Cocina', 'short_description' => '',
     'description' => '', 'image_url' => '', 'proposal_one_url' => '',
-    'proposal_two_url' => '', 'technologies' => '', 'price' => '',
+    'proposal_two_url' => '', 'price_current' => null,
+    'price_proposal_one' => '', 'price_proposal_two' => '', 'quote_reference' => '',
+    'technologies' => '', 'price' => '',
     'currency' => 'Bs', 'category_id' => '', 'featured' => 0
 ];
 
@@ -90,6 +92,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $image = upload_project_image('image_file', trim($_POST['image_url'] ?? $project['image_url']));
         $proposalOne = upload_project_image('proposal_one_file', trim($_POST['proposal_one_url'] ?? $project['proposal_one_url'] ?? ''));
         $proposalTwo = upload_project_image('proposal_two_file', trim($_POST['proposal_two_url'] ?? $project['proposal_two_url'] ?? ''));
+        $proposalOnePrice = trim((string)($_POST['price_proposal_one'] ?? ''));
+        $proposalTwoPrice = trim((string)($_POST['price_proposal_two'] ?? ''));
+        foreach ([$proposalOnePrice, $proposalTwoPrice] as $proposalPrice) {
+            if ($proposalPrice !== '' && (!is_numeric($proposalPrice) || (float)$proposalPrice < 0)) {
+                throw new RuntimeException('Los precios de las propuestas deben ser montos válidos o quedar vacíos.');
+            }
+        }
+        $quoteReference = trim((string)($_POST['quote_reference'] ?? ''));
+        if (mb_strlen($quoteReference, 'UTF-8') > 160) {
+            throw new RuntimeException('La referencia del mueble debe tener como máximo 160 caracteres.');
+        }
         $projectTitle = trim($_POST['title'] ?? '');
         $slugBase = project_slug_from_title($projectTitle);
         $slug = $slugBase;
@@ -112,7 +125,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = [
             $projectTitle, $slug, trim($_POST['room'] ?? 'Cocina'),
             trim($_POST['short_description'] ?? ''), trim($_POST['description'] ?? ''), $image,
-            $proposalOne, $proposalTwo, trim($_POST['technologies'] ?? ''),
+            $proposalOne, $proposalTwo, null,
+            $proposalOnePrice === '' ? null : (float)$proposalOnePrice,
+            $proposalTwoPrice === '' ? null : (float)$proposalTwoPrice,
+            $quoteReference, trim($_POST['technologies'] ?? ''),
             (float)($_POST['price'] ?? 0), trim($_POST['currency'] ?? 'Bs'),
             (int)($_POST['category_id'] ?? 0) ?: null, isset($_POST['featured']) ? 1 : 0
         ];
@@ -122,11 +138,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id) {
-            $query = db()->prepare('UPDATE projects SET title=?, slug=?, room=?, short_description=?, description=?, image_url=?, proposal_one_url=?, proposal_two_url=?, technologies=?, price=?, currency=?, category_id=?, featured=?, updated_at=CURRENT_TIMESTAMP WHERE id=?');
+            $query = db()->prepare('UPDATE projects SET title=?, slug=?, room=?, short_description=?, description=?, image_url=?, proposal_one_url=?, proposal_two_url=?, price_current=?, price_proposal_one=?, price_proposal_two=?, quote_reference=?, technologies=?, price=?, currency=?, category_id=?, featured=?, updated_at=CURRENT_TIMESTAMP WHERE id=?');
             $query->execute([...$data, $id]);
             flash('success', 'Propuesta actualizada correctamente.');
         } else {
-            $query = db()->prepare('INSERT INTO projects (title, slug, room, short_description, description, image_url, proposal_one_url, proposal_two_url, technologies, price, currency, category_id, featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $query = db()->prepare('INSERT INTO projects (title, slug, room, short_description, description, image_url, proposal_one_url, proposal_two_url, price_current, price_proposal_one, price_proposal_two, quote_reference, technologies, price, currency, category_id, featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $query->execute($data);
             flash('success', 'Propuesta agregada con éxito.', '../index.php#catalogo', 'Ver catálogo público');
         }
@@ -192,9 +208,9 @@ include __DIR__ . '/../includes/header.php';
                     </select>
                     <small class="field-hint">Elige la categoría que mejor describe el diseño.</small>
                 </label>
-                <label>Precio en Bs
+                <label>Precio base del catálogo
                     <input type="number" step="0.01" name="price" value="<?= e((string)$project['price']) ?>" placeholder="Ej.: 2350">
-                    <small class="field-hint">Escribe solo el monto, sin símbolo de moneda.</small>
+                    <small class="field-hint">Precio de referencia para las tarjetas del catálogo. La cotización usa los precios de cada propuesta.</small>
                 </label>
                 <label>Moneda
                     <input name="currency" value="<?= e($project['currency']) ?>" placeholder="Ej.: Bs">
@@ -205,6 +221,10 @@ include __DIR__ . '/../includes/header.php';
                 <input name="short_description" value="<?= e($project['short_description']) ?>" placeholder="Ej.: Cocina a medida en tonos madera con almacenamiento integrado." required>
                 <small class="field-hint">Una frase breve que aparecerá en el catálogo.</small>
             </label>
+            <label>Referencia para la cotización
+                <textarea name="quote_reference" rows="2" maxlength="160" placeholder="Ej.: Melamina de alta resistencia, herrajes suaves y acabado en tono nogal."><?= e($project['quote_reference'] ?? '') ?></textarea>
+                <small class="field-hint">Aparece bajo el precio. Máximo 160 caracteres; se muestra en hasta dos líneas.</small>
+            </label>
             <label>Descripción completa *
                 <textarea name="description" rows="4" placeholder="Ej.: Diseñamos una cocina funcional con muebles a medida, acabados cálidos y espacios de almacenamiento organizados." required><?= e($project['description']) ?></textarea>
                 <small class="field-hint">Describe la distribución, los acabados y los detalles importantes.</small>
@@ -213,28 +233,38 @@ include __DIR__ . '/../includes/header.php';
             <div class="image-upload-grid">
                 <label>Estado actual *
                     <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= !$project['image_url'] ? 'required' : '' ?>>
-                    <small class="field-hint">Foto actual del espacio. JPG, PNG, WEBP o GIF; máximo 5 MB.</small>
+                    <small class="field-hint">Foto actual del espacio, sin precio. JPG, PNG, WEBP o GIF; máximo 5 MB.</small>
                     <?php if ($project['image_url']): ?>
                         <img class="upload-preview" src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Estado actual">
                         <input type="hidden" name="image_url" value="<?= e($project['image_url']) ?>">
                     <?php endif; ?>
                 </label>
-                <label>Propuesta 01
-                    <input type="file" name="proposal_one_file" accept="image/jpeg,image/png,image/webp,image/gif">
-                    <small class="field-hint">Primera alternativa de diseño (opcional).</small>
-                    <?php if ($project['proposal_one_url']): ?>
-                        <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_one_url'], 'assets/') || str_starts_with((string)$project['proposal_one_url'], 'image.php?')) ? '../' . $project['proposal_one_url'] : $project['proposal_one_url']) ?>" alt="Propuesta 01">
-                        <input type="hidden" name="proposal_one_url" value="<?= e($project['proposal_one_url']) ?>">
-                    <?php endif; ?>
-                </label>
-                <label>Propuesta 02
-                    <input type="file" name="proposal_two_file" accept="image/jpeg,image/png,image/webp,image/gif">
-                    <small class="field-hint">Segunda alternativa de diseño (opcional).</small>
-                    <?php if ($project['proposal_two_url']): ?>
-                        <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_two_url'], 'assets/') || str_starts_with((string)$project['proposal_two_url'], 'image.php?')) ? '../' . $project['proposal_two_url'] : $project['proposal_two_url']) ?>" alt="Propuesta 02">
-                        <input type="hidden" name="proposal_two_url" value="<?= e($project['proposal_two_url']) ?>">
-                    <?php endif; ?>
-                </label>
+                <div class="proposal-upload-field">
+                    <label>Propuesta 01
+                        <input type="file" name="proposal_one_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <small class="field-hint">Primera alternativa de diseño (opcional).</small>
+                        <?php if ($project['proposal_one_url']): ?>
+                            <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_one_url'], 'assets/') || str_starts_with((string)$project['proposal_one_url'], 'image.php?')) ? '../' . $project['proposal_one_url'] : $project['proposal_one_url']) ?>" alt="Propuesta 01">
+                            <input type="hidden" name="proposal_one_url" value="<?= e($project['proposal_one_url']) ?>">
+                        <?php endif; ?>
+                    </label>
+                    <label class="proposal-price-input">Precio de Propuesta 01
+                        <input type="number" min="0" step="0.01" name="price_proposal_one" value="<?= e((string)($project['price_proposal_one'] ?? '')) ?>" placeholder="Ej.: 2450">
+                    </label>
+                </div>
+                <div class="proposal-upload-field">
+                    <label>Propuesta 02
+                        <input type="file" name="proposal_two_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <small class="field-hint">Segunda alternativa de diseño (opcional).</small>
+                        <?php if ($project['proposal_two_url']): ?>
+                            <img class="upload-preview" src="<?= e((str_starts_with((string)$project['proposal_two_url'], 'assets/') || str_starts_with((string)$project['proposal_two_url'], 'image.php?')) ? '../' . $project['proposal_two_url'] : $project['proposal_two_url']) ?>" alt="Propuesta 02">
+                            <input type="hidden" name="proposal_two_url" value="<?= e($project['proposal_two_url']) ?>">
+                        <?php endif; ?>
+                    </label>
+                    <label class="proposal-price-input">Precio de Propuesta 02
+                        <input type="number" min="0" step="0.01" name="price_proposal_two" value="<?= e((string)($project['price_proposal_two'] ?? '')) ?>" placeholder="Ej.: 2780">
+                    </label>
+                </div>
             </div>
             <label>Materiales / tecnologías
                 <input name="technologies" value="<?= e($project['technologies']) ?>" placeholder="Ej.: Melamina RH, bisagras suaves e iluminación LED">

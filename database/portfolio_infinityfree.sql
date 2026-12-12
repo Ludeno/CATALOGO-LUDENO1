@@ -36,6 +36,10 @@ CREATE TABLE projects (
   project_url VARCHAR(500) NULL,
   technologies VARCHAR(255) NULL,
   price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  price_current DECIMAL(12,2) NULL,
+  price_proposal_one DECIMAL(12,2) NULL,
+  price_proposal_two DECIMAL(12,2) NULL,
+  quote_reference VARCHAR(160) NULL,
   currency VARCHAR(10) NOT NULL DEFAULT 'Bs',
   featured TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -115,3 +119,7 @@ INSERT INTO projects (
   'https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1000&q=85',
   'MDF, madera, LED', 2950, 'Bs', 0
 );
+
+UPDATE projects
+SET price_proposal_one = price, price_proposal_two = price
+WHERE price > 0;

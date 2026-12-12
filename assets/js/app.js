@@ -239,6 +239,7 @@ if (detailGallery) {
     const slides = track ? Array.from(track.querySelectorAll('.gallery-slide')) : [];
     const pagination = document.querySelector('#galleryPagination');
     const status = document.querySelector('#galleryStatus');
+    const quotePrice = document.querySelector('#galleryProjectPrice');
     const proposalIntro = document.querySelector('#proposalIntro');
     let currentSlide = slides.length > 1 ? 1 : 0;
     let pointerStartX = null;
@@ -254,6 +255,10 @@ if (detailGallery) {
             dot.setAttribute('aria-pressed', String(active));
         });
         if (status) status.textContent = `Imagen ${currentSlide + 1} de ${slides.length}`;
+        if (quotePrice) {
+            const activeSlide = slides[currentSlide];
+            quotePrice.textContent = activeSlide.dataset.price || (activeSlide.dataset.current === 'true' ? '—' : 'Consultar');
+        }
     };
 
     document.querySelector('#galleryPrevious')?.addEventListener('click', () => showGallerySlide(currentSlide - 1));

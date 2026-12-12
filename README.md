@@ -272,6 +272,10 @@ Este archivo sirve para crear y editar propuestas. Es uno de los archivos princi
 | `proposal_two_url` | Imagen de la propuesta 02. |
 | `technologies` | Materiales, acabados o tecnologías. |
 | `price` | Precio estimado. |
+| `price_current` | Precio opcional del estado actual; la cotización lo deja vacío por defecto. |
+| `price_proposal_one` | Precio de la Propuesta 01. |
+| `price_proposal_two` | Precio de la Propuesta 02. |
+| `quote_reference` | Referencia breve que aparece bajo el precio, hasta 160 caracteres. |
 | `currency` | Moneda, normalmente `Bs`. |
 | `featured` | Indica si aparece como destacado. |
 
@@ -308,6 +312,10 @@ Guarda toda la información de cada propuesta: título, ambiente, imágenes, des
 #### `messages`
 
 Guarda los mensajes enviados desde el formulario público de contacto.
+
+### Actualizar una base existente para precios por propuesta
+
+Para una base MySQL ya instalada, ejecuta una sola vez [database/migrate_quote_details_mysql.sql](database/migrate_quote_details_mysql.sql). Para PostgreSQL, utiliza `database/migrate_quote_details_postgresql.sql`. La migración copia el precio anterior a las propuestas 01 y 02 como valor inicial y deja sin precio el estado actual.
 
 ## 8. Instalación en XAMPP
 
