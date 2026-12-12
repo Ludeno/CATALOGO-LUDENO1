@@ -26,12 +26,12 @@ if (is_string($requestedCategory)) {
         foreach ($categoryProjects as $categoryProject) {
             $categoryImageCandidates[] = $categoryProject['image_url'];
         }
-        $ogTitle = $category['name'] . ' | Diseño a medida | Lúdeno';
-        $ogDescription = 'Descubre propuestas de diseño para ' . lcfirst($category['name']) . ', creadas a medida por Lúdeno.';
+        $ogTitle = 'Lúdeno | Propuestas de ' . $category['name'];
+        $ogDescription = 'Diseño de muebles a medida para ' . lcfirst($category['name']) . ', creado por Lúdeno.';
         $categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
         $ogImage = public_preview_image($categoryImageCandidates);
-        if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
-        $previewVersion = ($_GET['preview'] ?? '') === '5' ? '&preview=5' : '';
+        if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=6';
+        $previewVersion = ($_GET['preview'] ?? '') === '6' ? '&preview=6' : '';
         $ogUrl = public_url('index.php?categoria=' . rawurlencode($category['slug']) . $previewVersion);
         break;
     }
@@ -85,7 +85,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=5#fotos" data-share-title="<?= e($category['name']) ?>" data-share-message="La propuesta de <?= e(lcfirst($category['name'])) ?>" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=6#fotos" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -114,7 +114,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?>">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=6#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?> · Lúdeno">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

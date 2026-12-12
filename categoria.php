@@ -29,8 +29,8 @@ foreach ($projects as $index => $project) {
 
 $title = 'Propuestas de ' . $category['name'] . ' | Lúdeno';
 $description = 'Explora diseños de ' . lcfirst($category['name']) . ' a medida. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
-$ogTitle = $category['name'] . ' | Diseños a medida | Lúdeno';
-$ogDescription = 'Descubre ' . count($projects) . ' propuestas de ' . lcfirst($category['name']) . ', diseñadas a medida por Lúdeno.';
+$ogTitle = 'Lúdeno | Propuestas de ' . $category['name'];
+$ogDescription = 'Diseño de muebles a medida para ' . lcfirst($category['name']) . ', creado por Lúdeno.';
 $categoryImageCandidates = [];
 foreach ($projects as $project) {
     $categoryImageCandidates[] = $project['proposal_one_url'];
@@ -41,8 +41,8 @@ foreach ($projects as $project) {
 }
 $categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
 $ogImage = public_preview_image($categoryImageCandidates);
-if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
-$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . '&preview=5');
+if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=6';
+$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . '&preview=6');
 $base = '';
 
 include __DIR__ . '/includes/header.php';

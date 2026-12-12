@@ -11,12 +11,12 @@ if (!$project) {
 
 $title = $project['title'] . ' | Lúdeno';
 $description = $project['short_description'];
-$ogTitle = $project['title'] . ' | Diseño a medida | Lúdeno';
-$ogDescription = 'Hola, conoce la propuesta ' . $project['title'] . ' de Lúdeno. Explora el estado actual y desliza para ver todas las imágenes del diseño.';
+$ogTitle = 'Lúdeno | ' . $project['title'] . ' · Diseño a medida';
+$ogDescription = 'Propuesta personalizada de ' . $project['title'] . ', diseñada por Lúdeno. Conoce el diseño, sus opciones y precio.';
 $ogImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']));
 if ($ogImage === '') $ogImage = public_preview_image(['assets/images/logo-ludeno-oficial.png']);
-if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=5';
-$ogUrl = public_url('detail.php?id=' . $id . '&preview=5');
+if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=6';
+$ogUrl = public_url('detail.php?id=' . $id . '&preview=6');
 $base = '';
 $proposalPage = true;
 $galleryImages = [['label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual']];
@@ -96,7 +96,7 @@ include __DIR__ . '/includes/header.php';
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
         <div class="detail-footer-actions">
-            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?>">ENVIAR POR WHATSAPP</button>
+            <button class="share-button" type="button" data-share-url="detail.php?id=<?= $id ?>&amp;preview=6#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="La propuesta de <?= e($project['title']) ?> · Lúdeno">ENVIAR POR WHATSAPP</button>
             <a class="catalog-button" href="index.php#contacto">QUIERO UNA PROPUESTA ↗</a>
             <a class="catalog-button" href="index.php#contacto">COTIZAR PROPUESTA ↗</a>
         </div>
@@ -128,7 +128,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div class="card-actions">
                             <a href="detail.php?id=<?= (int)$relatedProject['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=5#proposalIntro" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="La propuesta de <?= e($relatedProject['title']) ?>">ENVIAR POR WHATSAPP</button>
+                            <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$relatedProject['id'] ?>&amp;preview=6#proposalIntro" data-share-title="<?= e($relatedProject['title']) ?>" data-share-message="La propuesta de <?= e($relatedProject['title']) ?> · Lúdeno">ENVIAR POR WHATSAPP</button>
                         </div>
                     </article>
                 <?php endforeach; ?>
