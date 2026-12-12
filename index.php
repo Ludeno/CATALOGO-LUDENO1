@@ -85,7 +85,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($categories as $category): ?>
                 <div class="category-filter-group">
                     <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>&amp;preview=7#fotos" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
+                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -114,7 +114,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="card-actions">
                         <a href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro">VER PROPUESTAS <span>↗</span></a>
-                        <button class="share-button" type="button" data-share-url="detail.php?id=<?= (int)$project['id'] ?>&amp;preview=7#proposalIntro" data-share-title="<?= e($project['title']) ?>" data-share-message="Propuesta de <?= e($project['title']) ?> · Lúdeno">ENVIAR POR WHATSAPP ↗</button>
+                        <button class="share-button" type="button" data-share-url="detail.php?slug=<?= rawurlencode($project['slug']) ?>" data-share-title="<?= e($project['title']) ?>" data-share-message="Propuesta de <?= e($project['title']) ?> · Lúdeno">ENVIAR POR WHATSAPP ↗</button>
                     </div>
                 </article>
             <?php endforeach; ?>

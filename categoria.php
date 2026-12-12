@@ -42,7 +42,7 @@ foreach ($projects as $project) {
 $categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
 $ogImage = public_preview_image($categoryImageCandidates);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
-$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']) . '&preview=7');
+$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']));
 $base = '';
 
 include __DIR__ . '/includes/header.php';
