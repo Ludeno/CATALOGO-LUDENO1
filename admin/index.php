@@ -3,17 +3,12 @@ require_once __DIR__ . '/../includes/auth.php';
 require_login();
 $title = 'Proyectos · Admin';
 $base = '../';
+$activeAdminMenu = 'projects';
 $projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
-    <aside>
-        <a class="brand" href="../index.php">L<span>ú</span>deno<span class="dot">.</span></a>
-        <p class="eyebrow">ADMINISTRACIÓN</p>
-        <a class="side-link active" href="index.php">▦ Proyectos</a>
-        <a class="side-link" href="../index.php">↗ Ver portafolio</a>
-        <a class="side-link" href="logout.php">↪ Cerrar sesión</a>
-    </aside>
+    <?php include __DIR__ . '/partials/sidebar.php'; ?>
     <section class="admin-content">
         <div class="admin-top">
             <div>

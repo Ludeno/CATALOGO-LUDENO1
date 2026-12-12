@@ -4,6 +4,10 @@
 SET NAMES utf8mb4;
 
 DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS mixed_quote_media;
+DROP TABLE IF EXISTS mixed_quote_items;
+DROP TABLE IF EXISTS mixed_quotes;
+DROP TABLE IF EXISTS project_proposals;
 DROP TABLE IF EXISTS projects;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
@@ -40,6 +44,8 @@ CREATE TABLE projects (
   price_proposal_one DECIMAL(12,2) NULL,
   price_proposal_two DECIMAL(12,2) NULL,
   quote_reference VARCHAR(160) NULL,
+  client_name VARCHAR(160) NULL,
+  client_phone VARCHAR(40) NULL,
   currency VARCHAR(10) NOT NULL DEFAULT 'Bs',
   featured TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -123,3 +129,61 @@ INSERT INTO projects (
 UPDATE projects
 SET price_proposal_one = price, price_proposal_two = price
 WHERE price > 0;
+
+CREATE TABLE project_proposals (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  project_id INT UNSIGNED NOT NULL,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 1,
+  image_url VARCHAR(500) NOT NULL,
+  price DECIMAL(12,2) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_project_proposals_order (project_id, sort_order),
+  CONSTRAINT fk_project_proposals_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO project_proposals (project_id, sort_order, image_url, price)
+SELECT id, 1, proposal_one_url, price_proposal_one FROM projects WHERE proposal_one_url IS NOT NULL AND proposal_one_url <> '';
+INSERT INTO project_proposals (project_id, sort_order, image_url, price)
+SELECT id, 2, proposal_two_url, price_proposal_two FROM projects
+WHERE proposal_two_url IS NOT NULL AND proposal_two_url <> '' AND proposal_two_url <> image_url
+AND proposal_two_url <> COALESCE(proposal_one_url, '');
+
+CREATE TABLE mixed_quotes (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  client_name VARCHAR(160) NOT NULL,
+  client_phone VARCHAR(40) NULL,
+  notes TEXT NULL,
+  total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(24) NOT NULL DEFAULT 'draft',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE mixed_quote_items (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  mixed_quote_id INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NULL,
+  project_id INT UNSIGNED NULL,
+  product_name VARCHAR(200) NOT NULL,
+  description VARCHAR(255) NULL,
+  quantity DECIMAL(10,2) NOT NULL DEFAULT 1,
+  unit_price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_mixed_quote_items_order (mixed_quote_id, sort_order),
+  CONSTRAINT fk_mixed_quote_items_quote FOREIGN KEY (mixed_quote_id) REFERENCES mixed_quotes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_mixed_quote_items_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+  CONSTRAINT fk_mixed_quote_items_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE mixed_quote_media (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  mixed_quote_id INT UNSIGNED NOT NULL,
+  kind VARCHAR(20) NOT NULL DEFAULT 'image',
+  image_url VARCHAR(500) NOT NULL,
+  price DECIMAL(12,2) NULL,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_mixed_quote_media_order (mixed_quote_id, sort_order),
+  CONSTRAINT fk_mixed_quote_media_quote FOREIGN KEY (mixed_quote_id) REFERENCES mixed_quotes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

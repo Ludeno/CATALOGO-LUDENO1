@@ -1,12 +1,14 @@
 # Preparar la base de datos en Hostinger
 
-## 1. Crear la base de datos
+**Toda la aplicación usa una única base de datos y una única conexión (`DB_NAME` en `.env`).** Catálogo, usuarios, mensajes, imágenes, cotizaciones de catálogo y cotizaciones mixtas son tablas dentro de esa misma base. Los archivos `migrate_*.sql` solo agregan tablas o columnas; no crean bases de datos nuevas. Al importarlos, selecciona siempre la misma base en phpMyAdmin.
 
-En hPanel, abre **Bases de datos → Administración** y crea una base de datos MySQL con su usuario y contraseña. Copia el nombre de la base, el usuario y el **host MySQL** que muestra Hostinger. Usa esos datos exactos; no asumas que el host es `localhost`.
+## 1. Usar una sola base de datos
+
+En hPanel, usa una sola base MySQL para todo Lúdeno (catálogo, usuarios, cotizaciones, imágenes y mensajes). Si ya tienes una base, conserva esa y configura el proyecto para conectarse a ella. Solo crea una base si todavía no tienes ninguna. Copia el nombre, usuario y **host MySQL** que muestra Hostinger; no asumas que el host es `localhost`.
 
 ## 2. Importar los datos actuales
 
-Abre phpMyAdmin desde hPanel, selecciona la base nueva y entra en **Importar**. Elige `portfolio_hostinger.sql` y ejecuta la importación. Este respaldo incluye las tablas y los registros actuales del catálogo. Importa únicamente en una base nueva y vacía.
+Abre phpMyAdmin desde hPanel, selecciona esa misma base y entra en **Importar**. Elige `portfolio_hostinger.sql` y ejecuta la importación. Este respaldo incluye las tablas y los registros actuales del catálogo. Importa únicamente si la base está vacía.
 
 El archivo contiene datos privados del negocio y mensajes de clientes. Está excluido de Git; no lo publiques ni lo compartas fuera de la migración.
 
@@ -37,6 +39,18 @@ No subas este `.env` a Git. El archivo `.htaccess` del proyecto bloquea su lectu
 Si la base ya contiene proyectos, importa una sola vez `migrate_quote_details_mysql.sql` desde phpMyAdmin. Agrega los precios de Propuesta 01 y 02 y la referencia breve; el precio anterior se copia como valor inicial en ambas propuestas. El estado actual queda sin precio. No vuelvas a ejecutar la migración después de agregar las columnas.
 
 Al abrir la propuesta en el panel, puedes cambiar esos montos por separado. La referencia admite hasta 160 caracteres y aparece en la cotización en un máximo de dos líneas.
+
+## 3.2 Cotizaciones de catálogo con varias propuestas
+
+Importa una sola vez `migrate_catalog_quote_proposals_mysql.sql` en esa misma base configurada en `.env`. La migración crea la tabla `project_proposals` dentro de la base general y conserva las propuestas que ya estaban guardadas. No requiere una segunda base de datos. Después, en **Cotizaciones de catálogo**, elige Cocinas o Salas para crear y editar proyectos con dos o más propuestas, sus imágenes, precios y orden.
+
+## 3.3 Cotizaciones mixtas
+
+Importa una sola vez `migrate_mixed_quotes_mysql.sql` en la misma base general. Crea las tablas para las cotizaciones mixtas y sus productos; no se configura otra base. En el módulo **Cotizaciones de catálogo mixtas**, usa **Nueva cotización mixta** y **Añadir otro producto** para combinar proyectos de diferentes categorías.
+
+## 3.4 Datos de clientes e imágenes de cotización
+
+Después de las migraciones 3.1 y 3.3, importa una sola vez `migrate_quote_clients_and_mixed_media_mysql.sql` en la misma base. Agrega nombre y celular a las cotizaciones de catálogo y una tabla para guardar imágenes y propuestas adjuntas a una cotización mixta.
 
 ## 4. Persistencia de imágenes nuevas
 

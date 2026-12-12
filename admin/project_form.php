@@ -4,6 +4,9 @@ require_once __DIR__ . '/../includes/auth.php';
 require_login();
 
 $id = (int)($_GET['id'] ?? 0);
+$returnSection = $_POST['return_section'] ?? $_GET['seccion'] ?? '';
+$returnCategory = $_POST['return_category'] ?? $_GET['categoria'] ?? '';
+$returnToCatalogQuotes = $returnSection === 'catalog-quotes';
 $project = [
     'title' => '', 'slug' => '', 'room' => 'Cocina', 'short_description' => '',
     'description' => '', 'image_url' => '', 'proposal_one_url' => '',
@@ -12,6 +15,12 @@ $project = [
     'technologies' => '', 'price' => '',
     'currency' => 'Bs', 'category_id' => '', 'featured' => 0
 ];
+
+if (!$id && $returnToCatalogQuotes && is_string($returnCategory) && in_array($returnCategory, ['cocinas', 'salas'], true)) {
+    $categoryQuery = db()->prepare('SELECT id FROM categories WHERE slug = ? LIMIT 1');
+    $categoryQuery->execute([$returnCategory]);
+    $project['category_id'] = $categoryQuery->fetchColumn() ?: '';
+}
 
 if ($id) {
     $query = db()->prepare('SELECT * FROM projects WHERE id = ?');
@@ -144,9 +153,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $query = db()->prepare('INSERT INTO projects (title, slug, room, short_description, description, image_url, proposal_one_url, proposal_two_url, price_current, price_proposal_one, price_proposal_two, quote_reference, technologies, price, currency, category_id, featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $query->execute($data);
-            flash('success', 'Propuesta agregada con éxito.', '../index.php#catalogo', 'Ver catálogo público');
+            if ($returnToCatalogQuotes) {
+                flash('success', 'Cotización de catálogo creada correctamente.');
+            } else {
+                flash('success', 'Propuesta agregada con éxito.', '../index.php#catalogo', 'Ver catálogo público');
+            }
         }
         db()->commit();
+        if ($returnToCatalogQuotes) {
+            $savedCategoryQuery = db()->prepare('SELECT slug FROM categories WHERE id = ? LIMIT 1');
+            $savedCategoryQuery->execute([$data[15]]);
+            $savedCategorySlug = $savedCategoryQuery->fetchColumn();
+            $returnUrl = 'module.php?seccion=catalog-quotes';
+            if (is_string($savedCategorySlug) && in_array($savedCategorySlug, ['cocinas', 'salas'], true)) {
+                $returnUrl .= '&categoria=' . rawurlencode($savedCategorySlug);
+            }
+            redirect($returnUrl);
+        }
         redirect('index.php');
     } catch (Throwable $error) {
         if (db()->inTransaction()) db()->rollBack();
@@ -158,15 +181,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
 $title = $id ? 'Editar propuesta' : 'Nueva propuesta';
 $base = '../';
+$activeAdminMenu = $returnToCatalogQuotes ? 'catalog-quotes' : 'projects';
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
-    <aside>
-        <a class="brand" href="../index.php">Lúdeno<span class="dot">.</span></a>
-        <p class="eyebrow">ADMINISTRACIÓN</p>
-        <a class="side-link active" href="index.php">▦ Propuestas</a>
-        <a class="side-link" href="logout.php">↪ Cerrar sesión</a>
-    </aside>
+    <?php include __DIR__ . '/partials/sidebar.php'; ?>
     <section class="admin-content">
         <div class="public-links">
             <div>
@@ -180,6 +199,10 @@ include __DIR__ . '/../includes/header.php';
         <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>
         <form class="admin-form" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <?php if ($returnToCatalogQuotes): ?>
+                <input type="hidden" name="return_section" value="catalog-quotes">
+                <input type="hidden" name="return_category" value="<?= e(is_string($returnCategory) ? $returnCategory : '') ?>">
+            <?php endif; ?>
             <div class="form-grid">
                 <label>Título *
                     <input id="projectTitle" name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna con isla" required>

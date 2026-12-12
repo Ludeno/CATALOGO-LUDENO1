@@ -1,0 +1,26 @@
+<?php
+$activeAdminMenu = $activeAdminMenu ?? 'projects';
+$quotationModules = [
+    'catalog-quotes' => ['icon' => '▣', 'label' => 'Cotizaciones de catálogo'],
+    'mixed-quotes' => ['icon' => '▤', 'label' => 'Cotizaciones de catálogo mixtas'],
+    'completed-quotes' => ['icon' => '✓', 'label' => 'Cotizaciones realizadas'],
+    'service-updates' => ['icon' => '⚙', 'label' => 'Actualización de datos de servicios'],
+];
+?>
+<aside class="admin-sidebar">
+    <a class="brand admin-brand" href="index.php"><img src="<?= e($brandLogoSrc ?? '../assets/images/logo-ludeno-oficial.png') ?>" alt=""><span>Lúdeno</span></a>
+    <p class="eyebrow">ADMINISTRACIÓN</p>
+    <div class="admin-module-group">
+        <nav class="admin-module-links" aria-label="Módulos de cotización">
+            <?php foreach ($quotationModules as $slug => $module): ?>
+                <a class="admin-module-link<?= $activeAdminMenu === $slug ? ' active' : '' ?>" href="<?= $slug === 'service-updates' ? 'service_settings.php' : 'module.php?seccion=' . rawurlencode($slug) ?>">
+                    <span class="admin-module-icon" aria-hidden="true"><?= e($module['icon']) ?></span>
+                    <span><?= e($module['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+
+    <a class="side-link" href="../index.php" target="_blank" rel="noopener noreferrer">↗ Ver catálogo público</a>
+    <a class="side-link" href="logout.php">↪ Cerrar sesión</a>
+</aside>

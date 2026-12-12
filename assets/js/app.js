@@ -243,12 +243,13 @@ if (detailGallery) {
     const proposalIntro = document.querySelector('#proposalIntro');
     let currentSlide = slides.length > 1 ? 1 : 0;
     let pointerStartX = null;
+    const largeQuoteDisplay = window.matchMedia('(min-width: 1200px)');
 
     const showGallerySlide = (index) => {
         if (!track || !slides.length) return;
 
         currentSlide = (index + slides.length) % slides.length;
-        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        track.style.transform = largeQuoteDisplay.matches ? 'none' : `translateX(-${currentSlide * 100}%)`;
         pagination?.querySelectorAll('.gallery-dot').forEach((dot, dotIndex) => {
             const active = dotIndex === currentSlide;
             dot.classList.toggle('active', active);
