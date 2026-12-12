@@ -80,7 +80,7 @@ include __DIR__ . '/includes/header.php';
             <?php endif; ?>
         </div>
         <div class="detail-price gallery-project-price">
-            <small>PRECIO DEL PROYECTO</small>
+            <small>PRECIO</small>
             <strong><?= number_format((float)$project['price'], 0, ',', '.') ?> <?= e($project['currency']) ?></strong>
         </div>
         <a class="quote-whatsapp-cta" href="<?= e('https://wa.me/59174850831?text=' . rawurlencode('Me interesa la propuesta de ' . $project['title'])) ?>" target="_blank" rel="noopener noreferrer">

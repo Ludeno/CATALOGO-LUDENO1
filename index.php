@@ -55,7 +55,7 @@ include __DIR__ . '/includes/header.php';
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
                 <span>PROYECTO DESTACADO</span>
                 <strong id="heroCarouselTitle"><?= e($featuredProject['title']) ?></strong>
-                <span class="hero-project-price">PRECIO DEL PROYECTO <b id="heroCarouselPrice"><?= number_format((float)$featuredProject['price'], 0, ',', '.') ?> <?= e($featuredProject['currency']) ?></b></span>
+                <span class="hero-project-price">PRECIO <b id="heroCarouselPrice"><?= number_format((float)$featuredProject['price'], 0, ',', '.') ?> <?= e($featuredProject['currency']) ?></b></span>
             </a>
             <div class="hero-carousel-controls">
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselPrev" aria-label="Proyecto anterior">‹</button>
