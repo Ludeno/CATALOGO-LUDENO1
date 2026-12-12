@@ -2351,9 +2351,12 @@ tbody tr:hover {
   }
 
   .proposal-view .detail-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     width: 100%;
-    min-height: 100svh;
-    padding: 10px 12px 18px;
+    min-height: calc(100svh - env(safe-area-inset-bottom, 0px));
+    padding: 14px 12px 24px;
     background: #f7f4ec;
   }
 
@@ -2370,6 +2373,7 @@ tbody tr:hover {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    width: 100%;
     min-height: 0;
     border-radius: 16px;
     padding: 14px;
@@ -2395,12 +2399,13 @@ tbody tr:hover {
 
   .proposal-view .gallery-viewport {
     flex: 0 0 auto;
-    height: clamp(310px, calc(100svh - 300px), 650px);
+    height: clamp(360px, calc(100svh - 265px), 760px);
     border-radius: 7px;
   }
 
   .proposal-view .gallery-slide {
     height: 100%;
+    min-height: 0;
   }
 
   .proposal-view .gallery-slide img {
