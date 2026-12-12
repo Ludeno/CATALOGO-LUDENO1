@@ -2353,6 +2353,7 @@ tbody tr:hover {
   .proposal-view .detail-page {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
     width: 100%;
     min-height: calc(100svh - env(safe-area-inset-bottom, 0px));
@@ -2374,8 +2375,10 @@ tbody tr:hover {
     flex-direction: column;
     gap: 8px;
     width: 100%;
+    max-width: 820px;
     min-height: 0;
     border-radius: 16px;
+    border: 1px solid #dfc36a;
     padding: 14px;
     background: #fbf8f1;
     box-shadow: 0 8px 24px rgba(29, 41, 56, .1);
@@ -2388,6 +2391,7 @@ tbody tr:hover {
 
   .proposal-view .gallery-project-heading .eyebrow {
     margin-bottom: 2px;
+    color: #90701d;
     font-size: .57rem;
     letter-spacing: 2px;
   }
@@ -2395,11 +2399,12 @@ tbody tr:hover {
   .proposal-view .gallery-project-heading h1 {
     font-size: clamp(1.65rem, 7vw, 2.35rem);
     line-height: 1.05;
+    text-transform: capitalize;
   }
 
   .proposal-view .gallery-viewport {
     flex: 0 0 auto;
-    height: clamp(360px, calc(100svh - 265px), 760px);
+    height: clamp(340px, calc(100svh - 325px), 700px);
     border-radius: 7px;
   }
 
@@ -2416,26 +2421,88 @@ tbody tr:hover {
     flex: 0 0 auto;
     min-height: 62px;
     margin-top: 0;
-    border-radius: 9px;
-    padding: 10px 14px;
-    background: #f2eee3;
+    border: 1px solid #d9c16c;
+    border-left: 5px solid #eac44c;
+    border-radius: 10px;
+    padding: 10px 15px;
+    background: linear-gradient(110deg, #102c43, #183b54);
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(16, 44, 67, .16);
   }
 
   .proposal-view .gallery-project-price small {
     font-size: .61rem;
+    color: #f8e4a1;
   }
 
   .proposal-view .gallery-project-price strong {
     font-size: clamp(1.35rem, 6vw, 1.8rem);
+    color: #f4ce58;
+  }
+
+  .quote-whatsapp-cta {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 58px;
+    border: 2px solid #edc84a;
+    border-radius: 999px;
+    padding: 8px 18px;
+    background: linear-gradient(110deg, #0b2b43, #16415c);
+    color: #fff;
+    box-shadow: 0 7px 17px rgba(11, 43, 67, .2);
+    text-decoration: none;
+  }
+
+  .quote-whatsapp-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: #18bd63;
+    color: #fff;
+  }
+
+  .quote-whatsapp-icon svg {
+    display: block;
+    width: 27px;
+    height: 27px;
+    fill: currentColor;
+  }
+
+  .quote-whatsapp-cta > span:nth-child(2) {
+    display: grid;
+    gap: 1px;
+    text-align: left;
+  }
+
+  .quote-whatsapp-cta small {
+    color: #f1d46e;
+    font-size: .52rem;
+    font-weight: 800;
+    letter-spacing: .9px;
+  }
+
+  .quote-whatsapp-cta strong {
+    font-size: .76rem;
+    letter-spacing: .45px;
+  }
+
+  .quote-whatsapp-arrow {
+    color: #f1d46e;
+    font-size: 1.15rem;
   }
 
   .proposal-more-link {
     display: block;
     width: fit-content;
     max-width: 100%;
-    margin: 12px 3px 0 auto;
+    margin: 10px auto 0;
     color: #75632c;
-    font-size: .68rem;
+    font-size: .64rem;
     font-weight: 700;
     text-align: right;
   }
