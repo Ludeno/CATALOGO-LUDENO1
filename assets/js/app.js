@@ -352,10 +352,7 @@ if (categoryCarousel) {
 document.querySelectorAll('.share-button').forEach(button => {
     button.addEventListener('click', () => {
         const shareUrl = new URL(button.dataset.shareUrl, window.location.href).href;
-        const title = button.dataset.shareTitle || document.title;
-        const introduction = button.dataset.shareMessage || `La propuesta de ${title}`;
-        const message = `${introduction}\n${shareUrl}`;
-        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareUrl)}`;
         window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     });
 });
