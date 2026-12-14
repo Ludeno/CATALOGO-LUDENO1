@@ -31,25 +31,44 @@ define('DB_PASS', env_value('DB_PASS', ''));
 define('APP_NAME', env_value('APP_NAME', 'Ludeno Portfolio'));
 define('APP_URL', rtrim(env_value('APP_URL', ''), '/'));
 
+function app_base_url(): string
+{
+    if (APP_URL !== '') return APP_URL;
+
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if (!preg_match('/^[a-z0-9.:[\]-]+$/i', $host)) $host = 'localhost';
+
+    $appRoot = realpath(dirname(__DIR__));
+    $documentRoot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    $mount = '';
+    if ($appRoot !== false && $documentRoot !== false) {
+        $appPath = rtrim(str_replace('\\', '/', $appRoot), '/');
+        $documentPath = rtrim(str_replace('\\', '/', $documentRoot), '/');
+        $prefix = rtrim(strtolower($documentPath), '/') . '/';
+        if (strtolower($appPath) === strtolower($documentPath)) {
+            $mount = '';
+        } elseif (str_starts_with(strtolower($appPath), $prefix)) {
+            $relative = trim(substr($appPath, strlen($documentPath)), '/');
+            $mount = '/' . implode('/', array_map('rawurlencode', explode('/', $relative)));
+        }
+    }
+
+    if ($mount === '') {
+        $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $scriptDirectory = preg_replace('~/(?:admin|p|q)(?:/.*)?$~i', '', $scriptDirectory) ?? $scriptDirectory;
+        $mount = rtrim($scriptDirectory, '/.');
+    }
+    return $scheme . '://' . $host . $mount;
+}
+
 function public_url(string $path = ''): string
 {
     if (preg_match('~^https?://~i', $path)) return $path;
 
-    if (APP_URL !== '') {
-        $base = APP_URL;
-    } else {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        if (!preg_match('/^[a-z0-9.:[\]-]+$/i', $host)) $host = 'localhost';
-        $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-        $scriptDirectory = preg_replace('~/admin$~i', '', $scriptDirectory) ?? $scriptDirectory;
-        $mount = trim($scriptDirectory, '/.');
-        $base = $scheme . '://' . $host . ($mount !== '' ? '/' . $mount : '');
-    }
-
     if (str_starts_with($path, '//')) return 'https:' . $path;
-    return $base . '/' . ltrim($path, '/');
+    return rtrim(app_base_url(), '/') . '/' . ltrim($path, '/');
 }
 
 function public_image_url(string $path): string

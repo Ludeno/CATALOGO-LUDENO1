@@ -27,7 +27,7 @@ $ogImage = public_image_url((string)($project['proposal_one_url'] ?: $project['i
 if ($ogImage === '') $ogImage = public_preview_image([$siteSettings['logo_image']]);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
 $ogUrl = public_url('detail.php?slug=' . rawurlencode($project['slug']));
-$base = '';
+$base = rtrim(app_base_url(), '/') . '/';
 $proposalPage = true;
 $galleryImages = [[
     'label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual',
