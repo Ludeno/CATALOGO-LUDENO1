@@ -329,37 +329,67 @@ const categoryCarousel = document.querySelector('#categoryCarousel');
 
 if (categoryCarousel) {
     const track = document.querySelector('#categoryCarouselTrack');
+    const viewport = categoryCarousel.querySelector('.category-carousel-viewport');
     const slides = track ? Array.from(track.querySelectorAll('.category-project-slide')) : [];
     const status = document.querySelector('#categoryCarouselStatus');
     let currentSlide = Number(categoryCarousel.dataset.initialSlide || 0);
-    let pointerStartX = null;
+    let dragStartX = null;
+    let dragStartScroll = 0;
+    let dragged = false;
 
     const showCategorySlide = index => {
-        if (!track || !slides.length) return;
+        if (!viewport || !slides.length) return;
         currentSlide = (index + slides.length) % slides.length;
-        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        viewport.scrollTo({ left: currentSlide * viewport.clientWidth, behavior: 'smooth' });
         if (status) status.textContent = `Propuesta ${currentSlide + 1} de ${slides.length}`;
     };
 
-    showCategorySlide(currentSlide);
+    currentSlide = Math.min(Math.max(currentSlide, 0), Math.max(slides.length - 1, 0));
+    if (viewport && slides.length) viewport.scrollLeft = currentSlide * viewport.clientWidth;
+    if (status && slides.length) status.textContent = `Propuesta ${currentSlide + 1} de ${slides.length}`;
 
     document.querySelector('#categoryCarouselPrevious')?.addEventListener('click', () => showCategorySlide(currentSlide - 1));
     document.querySelector('#categoryCarouselNext')?.addEventListener('click', () => showCategorySlide(currentSlide + 1));
 
-    categoryCarousel.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || event.target.closest('button, a')) return;
-        pointerStartX = event.clientX;
-        categoryCarousel.setPointerCapture(event.pointerId);
+    viewport?.addEventListener('scroll', () => {
+        if (!slides.length || !viewport.clientWidth) return;
+        currentSlide = Math.min(slides.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth));
+        if (status) status.textContent = `Propuesta ${currentSlide + 1} de ${slides.length}`;
     });
-    categoryCarousel.addEventListener('pointerup', event => {
-        if (pointerStartX === null) return;
-        const distance = event.clientX - pointerStartX;
-        pointerStartX = null;
-        if (Math.abs(distance) >= 45) showCategorySlide(currentSlide + (distance < 0 ? 1 : -1));
+
+    // En celular el navegador desplaza con el gesto táctil; en computadora
+    // permitimos arrastrar la galería con el mouse como en un carrusel social.
+    viewport?.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button, a')) return;
+        dragStartX = event.clientX;
+        dragStartScroll = viewport.scrollLeft;
+        dragged = false;
+        viewport.setPointerCapture(event.pointerId);
     });
-    categoryCarousel.addEventListener('pointercancel', () => {
-        pointerStartX = null;
+    viewport?.addEventListener('pointermove', event => {
+        if (dragStartX === null) return;
+        const distance = event.clientX - dragStartX;
+        if (Math.abs(distance) > 4) {
+            dragged = true;
+            viewport.classList.add('is-dragging');
+            viewport.scrollLeft = dragStartScroll - distance;
+        }
     });
+    const endDrag = () => {
+        dragStartX = null;
+        window.setTimeout(() => {
+            viewport?.classList.remove('is-dragging');
+            dragged = false;
+        }, 0);
+    };
+    viewport?.addEventListener('pointerup', endDrag);
+    viewport?.addEventListener('pointercancel', endDrag);
+    viewport?.addEventListener('click', event => {
+        if (dragged) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
     categoryCarousel.addEventListener('keydown', event => {
         if (event.key === 'ArrowLeft') {
             event.preventDefault();

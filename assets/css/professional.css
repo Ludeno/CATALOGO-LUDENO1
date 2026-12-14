@@ -1170,15 +1170,29 @@ h2 em {
 }
 
 .category-carousel-viewport {
-  overflow: hidden;
-  touch-action: pan-y;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
   user-select: none;
+  cursor: grab;
+}
+
+.category-carousel-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.category-carousel-viewport.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
 }
 
 .category-carousel-track {
   display: flex;
-  transition: transform .38s ease;
-  will-change: transform;
+  width: 100%;
 }
 
 .category-project-slide {
@@ -1187,6 +1201,8 @@ h2 em {
   min-width: 0;
   grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr);
   background: linear-gradient(135deg, #f8f6f1, #fff);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .category-project-visual {
