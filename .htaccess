@@ -7,6 +7,7 @@ Options -Indexes
 
 RewriteEngine On
 RewriteRule ^p/([0-9]+)/?$ detail.php?id=$1#proposalIntro [L,NE]
+RewriteRule ^q/([A-Za-z0-9_-]{16,64})/?$ admin/mixed_quote_view.php?token=$1 [L,QSA]
 RewriteRule ^q/([0-9]+)/([a-fA-F0-9]{32,64})/?$ admin/mixed_quote_view.php?id=$1&token=$2 [L,QSA]
 
 <IfModule mod_headers.c>

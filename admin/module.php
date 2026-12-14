@@ -2,8 +2,9 @@
 $admin = true;
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
+require_once __DIR__ . '/../includes/mixed_quote_links.php';
 
-function catalog_client_whatsapp_url(string $phone, string $projectTitle, int $projectId): ?string
+function catalog_client_whatsapp_url(string $phone, int $projectId): ?string
 {
     $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
     if (str_starts_with($digits, '00')) $digits = substr($digits, 2);
@@ -17,8 +18,7 @@ function catalog_client_whatsapp_url(string $phone, string $projectTitle, int $p
         $siteRoot = preg_replace('~/admin$~i', '', $siteRoot) ?? $siteRoot;
     }
     $proposalUrl = rtrim($siteRoot, '/') . '/p/' . $projectId . '#proposalIntro';
-    $message = 'La propuesta de ' . $projectTitle . ' · Lúdeno: ' . $proposalUrl;
-    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($proposalUrl);
 }
 
 function mixed_quote_public_token(int $quoteId): string
@@ -28,7 +28,7 @@ function mixed_quote_public_token(int $quoteId): string
     $token = (string)$query->fetchColumn();
     if ($token !== '') return $token;
 
-    $token = bin2hex(random_bytes(16));
+    $token = rtrim(strtr(base64_encode(random_bytes(12)), '+/', '-_'), '=');
     $save = db()->prepare("UPDATE mixed_quotes SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = '')");
     $save->execute([$token, $quoteId]);
     $query->execute([$quoteId]);
@@ -46,14 +46,9 @@ function mixed_client_whatsapp_url(string $phone, int $quoteId): ?string
     $token = mixed_quote_public_token($quoteId);
     if ($token === '') return null;
     $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
-    $proposalUrl = rtrim($siteRoot, '/') . '/q/' . $quoteId . '/' . rawurlencode($token);
-    $items = db()->prepare('SELECT product_name FROM mixed_quote_items WHERE mixed_quote_id = ? ORDER BY sort_order, id');
-    $items->execute([$quoteId]);
-    $productNames = array_values(array_filter(array_map('trim', $items->fetchAll(PDO::FETCH_COLUMN))));
-    $proposalName = $productNames[0] ?? 'diseño personalizado';
-    if (count($productNames) > 1) $proposalName .= ' y otros muebles';
-    $message = 'La propuesta de ' . $proposalName . ' · Lúdeno: ' . $proposalUrl;
-    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    $shareToken = mixed_quote_share_token($quoteId, $token);
+    $proposalUrl = rtrim($siteRoot, '/') . '/q/' . rawurlencode($shareToken);
+    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($proposalUrl);
 }
 
 $modules = [
@@ -157,7 +152,7 @@ include __DIR__ . '/../includes/header.php';
                             <thead><tr><th>Proyecto</th><th>Precios de propuestas</th><th>Acciones</th></tr></thead>
                             <tbody>
                                 <?php foreach ($projects as $project): ?>
-                                    <?php $clientWhatsappUrl = catalog_client_whatsapp_url((string)($project['client_phone'] ?? ''), (string)$project['title'], (int)$project['id']); ?>
+                                    <?php $clientWhatsappUrl = catalog_client_whatsapp_url((string)($project['client_phone'] ?? ''), (int)$project['id']); ?>
                                     <tr>
                                         <td class="project-cell">
                                             <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Editar <?= e($project['title']) ?>"></a>

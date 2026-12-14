@@ -2,15 +2,36 @@
 $admin = true;
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/site_settings.php';
+require_once __DIR__ . '/../includes/mixed_quote_links.php';
 
 $id = max(0, (int)($_GET['id'] ?? 0));
 $providedToken = (string)($_GET['token'] ?? '');
-$quoteQuery = db()->prepare('SELECT * FROM mixed_quotes WHERE id = ? LIMIT 1');
-$quoteQuery->execute([$id]);
-$quote = $quoteQuery->fetch();
+$quote = null;
+if ($providedToken !== '') {
+    $quoteQuery = db()->prepare('SELECT * FROM mixed_quotes WHERE public_token = ? LIMIT 1');
+    $quoteQuery->execute([$providedToken]);
+    $quote = $quoteQuery->fetch() ?: null;
+    if (!$quote && preg_match('/^[A-Za-z0-9_-]{16}$/', $providedToken)) {
+        $tokens = db()->query("SELECT id, public_token FROM mixed_quotes WHERE public_token IS NOT NULL AND public_token <> ''")->fetchAll();
+        foreach ($tokens as $candidate) {
+            $candidateToken = mixed_quote_share_token((int)$candidate['id'], (string)$candidate['public_token']);
+            if (hash_equals($candidateToken, $providedToken)) {
+                $quoteQuery = db()->prepare('SELECT * FROM mixed_quotes WHERE id = ? LIMIT 1');
+                $quoteQuery->execute([(int)$candidate['id']]);
+                $quote = $quoteQuery->fetch() ?: null;
+                break;
+            }
+        }
+    }
+} else {
+    $quoteQuery = db()->prepare('SELECT * FROM mixed_quotes WHERE id = ? LIMIT 1');
+    $quoteQuery->execute([$id]);
+    $quote = $quoteQuery->fetch() ?: null;
+}
 if (!$quote) { http_response_code(404); exit('Cotización mixta no encontrada.'); }
+$id = (int)$quote['id'];
 $publicToken = trim((string)($quote['public_token'] ?? ''));
-$isPublicView = $providedToken !== '' && $publicToken !== '' && hash_equals($publicToken, $providedToken);
+$isPublicView = $providedToken !== '' && $publicToken !== '' && (hash_equals($publicToken, $providedToken) || hash_equals(mixed_quote_share_token($id, $publicToken), $providedToken));
 if (!$isPublicView) require_login();
 $itemQuery = db()->prepare('SELECT i.*, c.name AS category_name, p.image_url AS project_image FROM mixed_quote_items i LEFT JOIN categories c ON c.id = i.category_id LEFT JOIN projects p ON p.id = i.project_id WHERE i.mixed_quote_id = ? ORDER BY i.sort_order, i.id');
 $itemQuery->execute([$id]);
@@ -52,15 +73,16 @@ include __DIR__ . '/../includes/header.php';
             <header class="mixed-quote-proposal-heading">
                 <a class="mixed-quote-brand" href="../index.php" target="_blank" rel="noopener"><img src="<?= e($brandLogoSrc) ?>" alt="Lúdeno"></a>
                 <p class="eyebrow">COTIZACIÓN PERSONALIZADA · LÚDENO</p>
-                <h1><?= e($quote['client_name']) ?></h1>
-                <p class="mixed-quote-client-phone">Propuesta preparada para <?= e($quote['client_name']) ?> · <?= e($quote['client_phone'] ?: 'Sin celular') ?></p>
+                <h1 data-mixed-quote-title><?= e($items[0]['product_name'] ?? 'Tu propuesta') ?></h1>
+                <p class="mixed-quote-client-phone">Diseño personalizado · Lúdeno</p>
             </header>
             <section class="mixed-quote-items-section">
                 <h2>Tu propuesta</h2>
-                <div class="mixed-quote-view-grid">
-                    <?php foreach ($items as $item): ?>
+                <div class="mixed-item-carousel" data-mixed-item-carousel>
+                <div class="mixed-quote-view-grid" data-mixed-item-track>
+                    <?php foreach ($items as $itemIndex => $item): ?>
                         <?php $image = (string)($item['cover_image_url'] ?? $item['project_image'] ?? ''); $imageSrc = $image !== '' ? ((str_starts_with($image, 'assets/') || str_starts_with($image, 'image.php?')) ? '../' . $image : $image) : ''; $subtotal = (float)$item['unit_price']; ?>
-                        <article class="mixed-quote-view-item">
+                        <article class="mixed-quote-view-item" data-mixed-item-slide data-item-title="<?= e($item['product_name']) ?>" <?= $itemIndex > 0 ? 'hidden' : '' ?>>
                             <?php if (!empty($item['proposals'])): ?><div class="mixed-proposal-carousel" data-proposal-carousel>
                                 <div class="mixed-carousel-slides"><?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = str_starts_with((string)$proposal['image_url'], 'assets/') || str_starts_with((string)$proposal['image_url'], 'image.php?') ? '../' . $proposal['image_url'] : $proposal['image_url']; ?><figure class="mixed-carousel-slide" data-slide <?= $proposalIndex > 0 ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>Propuesta <?= sprintf('%02d', $proposalIndex + 1) ?></span><strong><?= $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar' ?></strong></figcaption></figure><?php endforeach; ?></div>
                                 <?php if (count($item['proposals']) > 1): ?><button class="mixed-carousel-arrow mixed-carousel-prev" type="button" data-carousel-prev aria-label="Propuesta anterior">‹</button><button class="mixed-carousel-arrow mixed-carousel-next" type="button" data-carousel-next aria-label="Siguiente propuesta">›</button><div class="mixed-carousel-dots" aria-label="Elegir propuesta"><?php foreach ($item['proposals'] as $proposalIndex => $_proposal): ?><button type="button" data-carousel-dot="<?= $proposalIndex ?>" aria-label="Ver propuesta <?= $proposalIndex + 1 ?>" class="<?= $proposalIndex === 0 ? 'active' : '' ?>"></button><?php endforeach; ?></div><?php endif; ?>
@@ -73,6 +95,8 @@ include __DIR__ . '/../includes/header.php';
                             </div>
                         </article>
                     <?php endforeach; ?>
+                </div>
+                <?php if (count($items) > 1): ?><div class="mixed-item-carousel-controls" aria-label="Deslizar entre cotizaciones"><button type="button" data-mixed-item-prev aria-label="Cotización anterior">‹</button><div class="mixed-item-carousel-dots"><?php foreach ($items as $itemIndex => $_item): ?><button type="button" data-mixed-item-dot="<?= $itemIndex ?>" aria-label="Ver siguiente cotización"<?= $itemIndex === 0 ? ' aria-current="true"' : '' ?>></button><?php endforeach; ?></div><button type="button" data-mixed-item-next aria-label="Siguiente cotización">›</button></div><?php endif; ?>
                 </div>
             </section>
             <?php if ($media): ?>
@@ -90,6 +114,32 @@ include __DIR__ . '/../includes/header.php';
     </main>
 </div>
 <script>
+document.querySelectorAll('[data-mixed-item-carousel]').forEach(carousel => {
+    const slides = [...carousel.querySelectorAll('[data-mixed-item-slide]')];
+    const dots = [...carousel.querySelectorAll('[data-mixed-item-dot]')];
+    const heading = document.querySelector('[data-mixed-quote-title]');
+    let active = Math.max(0, slides.findIndex(slide => !slide.hidden));
+    const show = index => {
+        active = (index + slides.length) % slides.length;
+        slides.forEach((slide, i) => { slide.hidden = i !== active; });
+        dots.forEach((dot, i) => dot.setAttribute('aria-current', i === active ? 'true' : 'false'));
+        if (heading && slides[active]) heading.textContent = slides[active].dataset.itemTitle;
+    };
+    carousel.addEventListener('click', event => {
+        if (event.target.closest('[data-mixed-item-prev]')) show(active - 1);
+        if (event.target.closest('[data-mixed-item-next]')) show(active + 1);
+        const dot = event.target.closest('[data-mixed-item-dot]');
+        if (dot) show(Number(dot.dataset.mixedItemDot));
+    });
+    let touchStartX = null;
+    carousel.addEventListener('touchstart', event => { touchStartX = event.changedTouches[0].clientX; }, { passive: true });
+    carousel.addEventListener('touchend', event => {
+        if (touchStartX === null) return;
+        const deltaX = event.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(deltaX) > 55) show(active + (deltaX < 0 ? 1 : -1));
+        touchStartX = null;
+    }, { passive: true });
+});
 document.addEventListener('click', event => {
     const button = event.target.closest('[data-carousel-prev], [data-carousel-next], [data-carousel-dot]');
     if (!button) return;

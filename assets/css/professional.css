@@ -2364,6 +2364,14 @@ tbody tr:hover {
 .mixed-quote-view-copy > p:not(.eyebrow) { color: #68757e; font-size: .9rem; }
 .mixed-quote-view-prices { display: flex; justify-content: space-between; gap: .7rem; align-items: center; padding-top: .8rem; border-top: 1px solid var(--line); color: #68757e; font-size: .82rem; }
 .mixed-quote-view-prices strong { color: var(--deep); font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; white-space: nowrap; }
+.mixed-item-carousel { max-width: 900px; margin: 0 auto; touch-action: pan-y; }
+.mixed-item-carousel .mixed-quote-view-grid { display: block; }
+.mixed-item-carousel [data-mixed-item-slide][hidden] { display: none !important; }
+.mixed-item-carousel-controls { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: .8rem auto 0; }
+.mixed-item-carousel-controls > button { display: grid; width: 42px; height: 42px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #17344a; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(16,44,67,.18); }
+.mixed-item-carousel-dots { display: flex; align-items: center; gap: .5rem; }
+.mixed-item-carousel-dots button { width: 10px; height: 10px; padding: 0; border: 1px solid #71808a; border-radius: 50%; background: #d7d9d8; cursor: pointer; }
+.mixed-item-carousel-dots button[aria-current="true"] { width: 12px; height: 12px; border-color: #eac44c; background: #eac44c; }
 .mixed-quote-portfolio .mixed-quote-total { max-width: none; margin: 1rem 0 0; padding: 1rem 1.2rem; }
 .mixed-quote-social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1rem; }
 .mixed-quote-social-links a { padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 999px; color: var(--deep); font-size: .78rem; font-weight: 700; }
@@ -2388,6 +2396,8 @@ tbody tr:hover {
   .mixed-quote-public-view .mixed-quote-media-section h2,
   .mixed-quote-public-view .mixed-quote-notes h2 { margin-bottom: .7rem; font-size: 1.4rem; }
   .mixed-quote-public-view .mixed-quote-view-grid { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .mixed-quote-public-view .mixed-item-carousel-controls { gap: .8rem; margin-top: .75rem; }
+  .mixed-quote-public-view .mixed-item-carousel-controls > button { width: 40px; height: 40px; }
   .mixed-quote-public-view .mixed-quote-view-item { border-radius: 11px; }
   .mixed-quote-public-view .mixed-carousel-slide { grid-template-rows: auto auto; aspect-ratio: auto; padding: .45rem; }
   .mixed-quote-public-view .mixed-carousel-slide img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 7px; background: #f1eee6; }
