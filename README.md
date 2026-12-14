@@ -133,20 +133,17 @@ Panel de administración:
 http://localhost/CATALOGO%20LUDENO1/admin/login.php
 ```
 
-Credenciales iniciales:
+Por seguridad, la instalación no crea una cuenta con una contraseña predeterminada. Después de importar las tablas, crea el primer administrador desde una terminal en la carpeta del proyecto:
 
-```text
-Usuario: ludeno
-Contraseña: 123
+```powershell
+php scripts\create_admin.php ludeno "Nombre del administrador"
 ```
 
-Después de ingresar, el administrador llega a:
+El script solicitará la contraseña sin guardarla en el historial del comando. Usa una contraseña única de al menos 12 caracteres. Luego inicia sesión en:
 
 ```text
-http://localhost/CATALOGO%20LUDENO1/admin/index.php
+http://localhost/CATALOGO%20LUDENO1/admin/login.php
 ```
-
-Se recomienda cambiar la contraseña inicial desde la pantalla privada de cambio de contraseña.
 
 ### Cambiar contraseña desde el panel
 
@@ -156,22 +153,7 @@ Después de iniciar sesión, abre:
 http://localhost/CATALOGO%20LUDENO1/admin/change_password.php
 ```
 
-La nueva contraseña debe tener como mínimo 8 caracteres. El sistema solicita la contraseña actual, valida la nueva contraseña y la guarda usando un hash seguro.
-
-Si ya habías importado una versión anterior, ejecuta esta consulta en phpMyAdmin dentro de la base `portfolio_db`:
-
-```sql
-UPDATE users
-SET username = 'ludeno', password = '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', full_name = 'Karen'
-WHERE username IN ('admin', 'karen', 'ludeno');
-```
-
-Después podrás entrar con:
-
-```text
-Usuario: ludeno
-Contraseña: 123
-```
+La nueva contraseña debe tener como mínimo 12 caracteres. El sistema solicita la contraseña actual y la guarda usando un hash seguro.
 
 ## 5. Método CRUD
 
@@ -182,41 +164,23 @@ CRUD significa:
 - **Update — Actualizar:** modificar una propuesta.
 - **Delete — Eliminar:** borrar una propuesta.
 
-## Dónde editar el usuario y la contraseña
+## Administrar el acceso
 
-El archivo `admin/login.php` no contiene el usuario ni la contraseña directamente. Solo muestra el formulario y consulta la tabla `users` de MySQL.
+El archivo `admin/login.php` no contiene usuarios ni contraseñas; consulta la tabla `users`. Crea cuentas nuevas mediante el script CLI:
 
-El usuario inicial se crea en `database/portfolio_infinityfree.sql`:
-
-```text
-Usuario: ludeno
-Contraseña: 123
+```powershell
+php scripts\create_admin.php nombre_usuario "Nombre completo"
 ```
 
-Si instalas el sistema desde cero, importa nuevamente ese archivo desde phpMyAdmin.
-
-Para cambiar la contraseña después de iniciar sesión, abre:
-
-```text
-http://localhost/CATALOGO%20LUDENO1/admin/change_password.php
-```
-
-También puedes corregir una base de datos anterior desde phpMyAdmin con esta consulta:
-
-```sql
-UPDATE users
-SET username = 'ludeno',
-    password = '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG',
-    full_name = 'Karen'
-WHERE username IN ('admin', 'karen', 'ludeno');
-```
+Si ya instalaste una versión anterior, la cuenta que existe en tu base no se elimina ni se modifica al actualizar estos archivos. Inicia sesión y cambia esa contraseña inmediatamente en `admin/change_password.php`. No importes de nuevo el SQL de instalación sobre la base actual.
 
 Archivos relacionados:
 
 - `admin/login.php`: formulario e inicio de sesión.
 - `config/config.php`: conexión con MySQL y sesiones.
 - `includes/auth.php`: protección de las páginas privadas.
-- `database/portfolio_infinityfree.sql`: usuario inicial y tablas.
+- `scripts/create_admin.php`: creación segura de una cuenta desde CLI.
+- `database/portfolio_infinityfree.sql`: tablas y datos de ejemplo, sin contraseña de administrador predeterminada.
 - `admin/change_password.php`: cambio de contraseña autenticado.
 
 ### Crear
@@ -295,6 +259,8 @@ El archivo de instalación se encuentra en:
 
 > **Importante:** este archivo elimina y vuelve a crear las tablas. Impórtalo solo al instalar en una base de datos nueva o vacía; no lo vuelvas a importar sobre una base que ya contiene proyectos o mensajes.
 
+Tras importar las tablas en una instalación nueva, crea una cuenta administrativa desde la terminal con `php scripts\create_admin.php usuario "Nombre completo"`. No se debe volver a importar el archivo para crear usuarios: eso borraría las tablas y datos existentes.
+
 ### Tablas
 
 #### `users`
@@ -317,6 +283,8 @@ Guarda los mensajes enviados desde el formulario público de contacto.
 
 Para una base MySQL ya instalada, ejecuta una sola vez [database/migrate_quote_details_mysql.sql](database/migrate_quote_details_mysql.sql). Para PostgreSQL, utiliza `database/migrate_quote_details_postgresql.sql`. La migración copia el precio anterior a las propuestas 01 y 02 como valor inicial y deja sin precio el estado actual.
 
+Para instalaciones PostgreSQL, ejecuta también una sola vez `database/project_images_postgresql.sql` si la cuenta de base de datos no permite que la aplicación cree la tabla de imágenes automáticamente.
+
 ## 8. Instalación en XAMPP
 
 1. Copia el proyecto en:
@@ -331,8 +299,14 @@ Para una base MySQL ya instalada, ejecuta una sola vez [database/migrate_quote_d
 5. Abre `http://localhost/phpmyadmin`.
 6. Selecciona **Importar**.
 7. Importa el archivo `database/portfolio_infinityfree.sql`.
-8. Comprueba la conexión en `config/config.php`.
-9. Abre el sitio:
+8. Crea el usuario administrador desde PowerShell en la carpeta del proyecto:
+
+   ```powershell
+   php scripts\create_admin.php ludeno "Nombre del administrador"
+   ```
+
+9. Comprueba la conexión en `.env` o `config/config.php`.
+10. Abre el sitio:
 
    ```text
    http://localhost/CATALOGO%20LUDENO1/
@@ -449,3 +423,54 @@ Administrador abre admin/login.php
 ## 12. Importante
 
 El archivo SQL elimina y vuelve a crear las tablas cuando se importa. Esto es útil para una instalación limpia, pero puede borrar datos existentes. Antes de volver a importarlo en un sistema con información real, realiza una copia de seguridad de la base de datos.
+
+## 13. Estado actual del proyecto y dónde está cada parte
+
+Esta sección describe la versión actual del sistema y complementa las partes iniciales de este README, que se escribieron antes de agregar las cotizaciones nuevas.
+
+### Una sola base general
+
+La aplicación usa una sola conexión, configurada en `.env` y leída por `config/config.php`. En XAMPP, el nombre predeterminado es `portfolio_db`; en Hostinger, `DB_NAME` debe contener el nombre de la única base que se usará para todo el sitio. No se crea una base distinta para cada módulo.
+
+Las tablas principales dentro de esa base son:
+
+| Tabla | Qué guarda |
+| --- | --- |
+| `users` | Usuarios autorizados del administrador. |
+| `categories` | Categorías del catálogo, su orden y posición por fila y columna. |
+| `projects` | Servicios o proyectos, cliente, descripción, precios y orden de publicación. |
+| `project_proposals` | Imágenes y precios de cada propuesta de un proyecto. |
+| `project_images` | Bytes de las imágenes que se suben desde el administrador. |
+| `messages` | Consultas enviadas desde el formulario público. |
+| `mixed_quotes` | Datos del cliente y total de una cotización mixta. |
+| `mixed_quote_items` | Productos, categorías, cantidades y precios de cada cotización mixta. |
+| `mixed_quote_media` | Imágenes y propuestas adjuntas a una cotización mixta. |
+| `site_settings` | Logo, gama de colores, dirección, condiciones y enlaces sociales del negocio. |
+
+Los archivos `database/migrate_*_mysql.sql` actualizan tablas dentro de esa misma base MySQL. Los archivos terminados en `_postgresql.sql` son equivalentes para PostgreSQL; se usa la familia que corresponda al motor configurado. `portfolio_infinityfree.sql` es un esquema inicial para instalar en una base vacía: contiene `DROP TABLE`, así que no se debe importar sobre una base con información que se quiera conservar. `portfolio_hostinger.sql` es un respaldo SQL, no una segunda base activa.
+
+### Carpetas y archivos importantes
+
+| Ruta | Para qué sirve |
+| --- | --- |
+| `admin/` | Panel privado, formularios, cotizaciones, ajustes, acceso y eliminación. |
+| `admin/module.php` | Muestra los módulos administrativos y los listados de cotizaciones. |
+| `admin/catalog_quote_form.php` | Crea y edita cotizaciones de catálogo de Cocinas o Salas. |
+| `admin/mixed_quote_form.php` | Combina varios productos de distintas categorías en una cotización mixta. |
+| `admin/service_settings.php` | Configura logo, colores, redes, categorías y orden de categorías y servicios. |
+| `config/config.php` | Lee `.env`, abre la conexión PDO y define funciones comunes. |
+| `includes/` | Cabecera, pie de página, permisos y lectura de ajustes globales. |
+| `includes/site_settings.php` | Define las gamas disponibles y lee los ajustes de `site_settings`. |
+| `assets/css/` | Estilos del catálogo, panel y diseño adaptable. |
+| `assets/js/` | Filtros, carruseles y comportamiento interactivo de formularios. |
+| `assets/images/` | Logo inicial y recursos visuales del sitio. |
+| `image.php` | Devuelve al navegador una imagen guardada en `project_images`. |
+| `database/` | Esquemas iniciales, respaldos, migraciones y guía para Hostinger. |
+
+### Panel de servicios
+
+El administrador comparte el estilo de tarjetas rectangulares con borde azul y fondo degradado en sus paneles, formularios, tablas y controles. En **Actualizar servicios y categorías** puedes agregar o eliminar categorías. En **Editar servicios y su orden** puedes agregar muebles dentro de una categoría, editar o eliminar sus muebles y arrastrarlos desde los seis puntos para ordenarlos. También puedes cambiar el logo y la gama global, guardar dirección, condiciones y enlaces de WhatsApp, Facebook, TikTok, Instagram, YouTube y página web. Las categorías aparecen en el catálogo y en los selectores de cotización mixta.
+
+Las cotizaciones de catálogo y mixtas guardan el nombre y celular del cliente. Una cotización de catálogo empieza con una propuesta y permite agregar hasta 12 desde el botón **Agregar más propuestas**. En una cotización mixta, cada servicio tiene su categoría, nombre, descripción breve, referencia, foto principal y propuestas con imagen y precio. El total de referencia suma el precio de la Propuesta 01 de cada servicio; la cantidad ya no se solicita. Para bases existentes, aplica `database/migrate_mixed_quote_service_proposals_mysql.sql` (o la variante PostgreSQL) una vez en la base general. La sección **Cotizaciones realizadas** reúne ambos tipos de registro.
+
+Para desplegar esta versión en una base existente de Hostinger, conserva la misma base configurada en `.env` y sigue, una sola vez, las migraciones enumeradas en `database/HOSTINGER.md`. No vuelvas a importar un esquema inicial para actualizar una instalación existente.

@@ -22,5 +22,8 @@ $quotationModules = [
     </div>
 
     <a class="side-link" href="../index.php" target="_blank" rel="noopener noreferrer">↗ Ver catálogo público</a>
-    <a class="side-link" href="logout.php">↪ Cerrar sesión</a>
+    <form method="post" action="logout.php">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <button class="side-link" type="submit">↪ Cerrar sesión</button>
+    </form>
 </aside>

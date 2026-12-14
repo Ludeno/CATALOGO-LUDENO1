@@ -7,6 +7,8 @@ $id = (int)($_GET['id'] ?? 0);
 $returnSection = $_POST['return_section'] ?? $_GET['seccion'] ?? '';
 $returnCategory = $_POST['return_category'] ?? $_GET['categoria'] ?? '';
 $returnToCatalogQuotes = $returnSection === 'catalog-quotes';
+$returnToServiceSettings = ($_POST['return_to'] ?? $_GET['return_to'] ?? '') === 'service-settings';
+$returnServiceCategoryId = max(0, (int)($_POST['service_category_id'] ?? $_GET['categoria_id'] ?? 0));
 $project = [
     'title' => '', 'slug' => '', 'room' => 'Cocina', 'short_description' => '',
     'description' => '', 'image_url' => '', 'proposal_one_url' => '',
@@ -16,10 +18,19 @@ $project = [
     'currency' => 'Bs', 'category_id' => '', 'featured' => 0
 ];
 
-if (!$id && $returnToCatalogQuotes && is_string($returnCategory) && in_array($returnCategory, ['cocinas', 'salas'], true)) {
+if (!$id && $returnToCatalogQuotes && is_string($returnCategory) && $returnCategory !== '') {
     $categoryQuery = db()->prepare('SELECT id FROM categories WHERE slug = ? LIMIT 1');
     $categoryQuery->execute([$returnCategory]);
     $project['category_id'] = $categoryQuery->fetchColumn() ?: '';
+}
+
+if (!$id && $returnToServiceSettings && $returnServiceCategoryId > 0) {
+    $categoryQuery = db()->prepare('SELECT id,name FROM categories WHERE id=? LIMIT 1');
+    $categoryQuery->execute([$returnServiceCategoryId]);
+    if ($serviceCategory = $categoryQuery->fetch()) {
+        $project['category_id'] = $serviceCategory['id'];
+        $project['room'] = $serviceCategory['name'];
+    }
 }
 
 if ($id) {
@@ -67,6 +78,15 @@ function upload_project_image(string $field, ?string $current = ''): string
 
 function ensure_mysql_image_table(): void
 {
+    if (DB_DRIVER === 'pgsql') {
+        db()->exec("CREATE TABLE IF NOT EXISTS project_images (
+            id CHAR(32) PRIMARY KEY,
+            mime VARCHAR(32) NOT NULL,
+            content_base64 TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+        return;
+    }
     if (DB_DRIVER !== 'mysql') return;
 
     db()->exec("CREATE TABLE IF NOT EXISTS project_images (
@@ -90,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 
     try {
-        if (DB_DRIVER === 'mysql' && (
+        if (in_array(DB_DRIVER, ['mysql', 'pgsql'], true) && (
             !empty($_FILES['image_file']['name']) ||
             !empty($_FILES['proposal_one_file']['name']) ||
             !empty($_FILES['proposal_two_file']['name'])
@@ -165,11 +185,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $savedCategoryQuery->execute([$data[15]]);
             $savedCategorySlug = $savedCategoryQuery->fetchColumn();
             $returnUrl = 'module.php?seccion=catalog-quotes';
-            if (is_string($savedCategorySlug) && in_array($savedCategorySlug, ['cocinas', 'salas'], true)) {
+            if (is_string($savedCategorySlug) && $savedCategorySlug !== '') {
                 $returnUrl .= '&categoria=' . rawurlencode($savedCategorySlug);
             }
             redirect($returnUrl);
         }
+        if ($returnToServiceSettings) redirect('service_settings.php?panel=services-order' . (!empty($data[15]) ? '&categoria_id=' . (int)$data[15] . '#service-category-' . (int)$data[15] : ''));
         redirect('index.php');
     } catch (Throwable $error) {
         if (db()->inTransaction()) db()->rollBack();
@@ -199,6 +220,8 @@ include __DIR__ . '/../includes/header.php';
         <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>
         <form class="admin-form" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <?php if ($returnToServiceSettings): ?><input type="hidden" name="return_to" value="service-settings"><?php endif; ?>
+            <?php if ($returnToServiceSettings): ?><input type="hidden" name="service_category_id" value="<?= $returnServiceCategoryId ?>"><?php endif; ?>
             <?php if ($returnToCatalogQuotes): ?>
                 <input type="hidden" name="return_section" value="catalog-quotes">
                 <input type="hidden" name="return_category" value="<?= e(is_string($returnCategory) ? $returnCategory : '') ?>">

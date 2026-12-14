@@ -5,9 +5,9 @@ require_login();
 
 $id = max(0, (int)($_GET['id'] ?? 0));
 $groupSlug = (string)($_GET['categoria'] ?? $_POST['group_slug'] ?? '');
-if (!in_array($groupSlug, ['cocinas', 'salas'], true)) {
+if ($groupSlug === '' || mb_strlen($groupSlug, 'UTF-8') > 90) {
     http_response_code(400);
-    exit('Selecciona el grupo Cocinas o Salas.');
+    exit('Selecciona una categoría del catálogo.');
 }
 $categoryQuery = db()->prepare('SELECT id, name FROM categories WHERE slug = ? LIMIT 1');
 $categoryQuery->execute([$groupSlug]);
@@ -38,11 +38,11 @@ if ($id) {
 }
 
 $project = $project ?: [
-    'title' => '', 'slug' => '', 'room' => $groupSlug === 'cocinas' ? 'Cocina' : 'Sala',
+    'title' => '', 'slug' => '', 'room' => $category['name'],
     'short_description' => '', 'description' => '', 'image_url' => '', 'price' => '', 'currency' => 'Bs',
     'quote_reference' => '', 'client_name' => '', 'client_phone' => '', 'featured' => 0,
 ];
-while (count($proposals) < 2) $proposals[] = ['image_url' => '', 'price' => ''];
+while (count($proposals) < 1) $proposals[] = ['image_url' => '', 'price' => ''];
 
 function catalog_quote_slug(string $title): string
 {
@@ -53,6 +53,15 @@ function catalog_quote_slug(string $title): string
 
 function ensure_catalog_quote_image_table(): void
 {
+    if (DB_DRIVER === 'pgsql') {
+        db()->exec("CREATE TABLE IF NOT EXISTS project_images (
+            id CHAR(32) PRIMARY KEY,
+            mime VARCHAR(32) NOT NULL,
+            content_base64 TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+        return;
+    }
     if (DB_DRIVER !== 'mysql') return;
     db()->exec("CREATE TABLE IF NOT EXISTS project_images (
       id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
@@ -108,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $files = $_FILES['proposal_file'] ?? ['name' => [], 'tmp_name' => [], 'error' => [], 'size' => []];
         $proposalRows = [];
         $rowCount = max(count($prices), count($existingRows), count($files['name'] ?? []));
-        if ($rowCount < 2 || $rowCount > 12) throw new RuntimeException('Agrega de 2 a 12 propuestas.');
+        if ($rowCount < 1 || $rowCount > 12) throw new RuntimeException('Agrega de 1 a 12 propuestas.');
         for ($i = 0; $i < $rowCount; $i++) {
             $oldUrl = trim((string)($existingRows[$i] ?? ''));
             $file = [
@@ -124,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $proposalRows[] = ['url' => $url, 'price' => $rawPrice === '' ? null : (float)$rawPrice];
         }
-        if (count($proposalRows) < 2) throw new RuntimeException('Sube al menos las fotos de las dos propuestas iniciales.');
+        if (count($proposalRows) < 1) throw new RuntimeException('Sube al menos la foto de una propuesta.');
         if (($_FILES['cover_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $coverUrl = (string)($project['image_url'] ?? '');
         } else {
@@ -142,9 +151,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $slug = substr($slugBase, 0, 180 - strlen($ending)) . $ending;
         }
         $first = $proposalRows[0];
-        $second = $proposalRows[1];
+        $second = $proposalRows[1] ?? ['url' => null, 'price' => null];
         $data = [
-            $clientName, $clientPhone, $category['id'], $titleValue, $slug, $groupSlug === 'cocinas' ? 'Cocina' : 'Sala',
+            $clientName, $clientPhone, $category['id'], $titleValue, $slug, $category['name'],
             $shortDescription, $reference !== '' ? $reference : $shortDescription, $coverUrl,
             $first['url'], $second['url'], $first['price'], $second['price'],
             $reference, '', (float)($first['price'] ?? 0), $currency, 0,
@@ -202,13 +211,13 @@ include __DIR__ . '/../includes/header.php';
             <div class="catalog-quote-image-editor-grid">
             <section class="catalog-quote-cover catalog-quote-image-card">
                 <h2>Imagen de portada</h2>
-                <p>Foto principal que identifica el proyecto. Recomendado: 1200 × 900 px o más.</p>
+                <p>Foto principal que identifica el proyecto. Medida general recomendada para todas las fotos: 1600 × 1200 px.</p>
                 <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= empty($project['image_url']) ? 'required' : '' ?>>
-                <button class="catalog-image-adjust" type="button" data-adjust-image="cover_file" <?= empty($project['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño / encuadre</button>
+                <button class="catalog-image-adjust" type="button" data-adjust-image="cover_file" <?= empty($project['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño de imagen</button>
                 <?php if (!empty($project['image_url'])): ?><img class="catalog-quote-preview" src="<?= e(str_starts_with((string)$project['image_url'], 'image.php?') || str_starts_with((string)$project['image_url'], 'assets/') ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Portada actual"><?php else: ?><img class="catalog-quote-preview" alt="Vista previa de portada" hidden><?php endif; ?>
             </section>
             <section class="catalog-proposals-editor">
-                <div class="catalog-proposals-heading"><div><h2>Propuestas</h2><p>Cada tarjeta incluye su foto y precio. Arrastra las fotos para reencuadrarlas y define el tamaño de salida.</p></div><div><button class="button secondary" type="button" id="previewCatalogQuote">Vista previa</button> <button class="button" type="button" id="addCatalogProposal">+ Agregar más propuestas</button></div></div>
+                <div class="catalog-proposals-heading"><div><h2>Propuestas</h2><p>Cada foto usa la medida general 1600 × 1200 px; se ajusta completa, sin recortarse. Revisa cómo recibirá la cotización el cliente.</p></div><div><button class="button secondary" type="button" id="previewCatalogQuote">Vista previa</button> <button class="button" type="button" id="addCatalogProposal">+ Agregar más propuestas</button></div></div>
                 <div id="catalogQuoteProposalList">
                     <?php foreach ($proposals as $index => $proposal): ?>
                         <article class="catalog-proposal-row">
@@ -217,7 +226,7 @@ include __DIR__ . '/../includes/header.php';
                             <label>Foto de la propuesta <?= sprintf('%02d', $index + 1) ?>
                                 <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif" <?= empty($proposal['image_url']) ? 'required' : '' ?>>
                             </label>
-                            <button class="catalog-image-adjust" type="button" data-adjust-row-image <?= empty($proposal['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño / encuadre</button>
+                            <button class="catalog-image-adjust" type="button" data-adjust-row-image <?= empty($proposal['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño de imagen</button>
                             <small class="catalog-upload-hint">JPG, PNG, WEBP o GIF · máx. 8 MB</small>
                             <img class="catalog-proposal-preview" src="<?= $proposal['image_url'] ? e(str_starts_with((string)$proposal['image_url'], 'image.php?') || str_starts_with((string)$proposal['image_url'], 'assets/') ? '../' . $proposal['image_url'] : $proposal['image_url']) : '' ?>" alt="Vista previa de propuesta <?= sprintf('%02d', $index + 1) ?>" <?= $proposal['image_url'] ? '' : 'hidden' ?>>
                             <label class="catalog-proposal-price">Precio
@@ -245,13 +254,12 @@ include __DIR__ . '/../includes/header.php';
 <dialog class="catalog-image-crop-dialog" id="catalogImageCropDialog" aria-labelledby="catalogImageCropTitle">
     <div class="catalog-quote-preview-toolbar"><strong id="catalogImageCropTitle">Ajustar imagen</strong><button type="button" id="closeCatalogCrop" aria-label="Cerrar editor">×</button></div>
     <div class="catalog-image-crop-content">
-        <p>Arrastra la foto para encuadrarla. El tamaño elegido será el de la imagen guardada.</p>
+        <p>La foto completa queda dentro del tamaño final. Arrastra sus lados o esquinas para estirarla y acomodarla sin cortar partes.</p>
         <div class="catalog-image-size-controls">
-            <label>Ancho (px)<input type="number" id="cropOutputWidth" min="100" max="4000" value="1200"></label>
-            <label>Alto (px)<input type="number" id="cropOutputHeight" min="100" max="4000" value="900"></label>
-            <label>Zoom<input type="range" id="cropZoom" min="1" max="4" value="1" step="0.01"></label>
+            <label>Ancho general (px)<input type="number" id="cropOutputWidth" min="100" max="4000" value="1600"></label>
+            <label>Alto general (px)<input type="number" id="cropOutputHeight" min="100" max="4000" value="1200"></label>
         </div>
-        <canvas id="catalogCropCanvas" aria-label="Encuadra la imagen arrastrándola"></canvas>
+        <div class="mixed-crop-stage catalog-crop-stage" data-image-size-stage><canvas id="catalogCropCanvas" aria-label="Ajusta la foto completa estirando sus lados o esquinas"></canvas><div class="image-size-box" data-image-size-box><span data-image-size-handle="n"></span><span data-image-size-handle="ne"></span><span data-image-size-handle="e"></span><span data-image-size-handle="se"></span><span data-image-size-handle="s"></span><span data-image-size-handle="sw"></span><span data-image-size-handle="w"></span><span data-image-size-handle="nw"></span></div></div>
         <div class="catalog-image-crop-actions"><button class="button" id="saveCatalogCrop" type="button">Usar esta imagen</button></div>
     </div>
 </dialog>
@@ -262,7 +270,7 @@ include __DIR__ . '/../includes/header.php';
         <label>Foto de la propuesta
             <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif" required>
         </label>
-        <button class="catalog-image-adjust" type="button" data-adjust-row-image hidden>Ajustar tamaño / encuadre</button>
+        <button class="catalog-image-adjust" type="button" data-adjust-row-image hidden>Ajustar tamaño de imagen</button>
         <small class="catalog-upload-hint">JPG, PNG, WEBP o GIF · máx. 8 MB</small>
         <img class="catalog-proposal-preview" alt="Vista previa" hidden>
         <label class="catalog-proposal-price">Precio
@@ -284,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fileLabel) fileLabel.firstChild.textContent = `Foto de la propuesta ${String(index + 1).padStart(2, '0')} `;
             row.querySelector('.proposal-move-up').disabled = index === 0;
             row.querySelector('.proposal-move-down').disabled = index === list.children.length - 1;
-            row.querySelector('.proposal-remove').disabled = list.children.length <= 2;
+            row.querySelector('.proposal-remove').disabled = list.children.length <= 1;
         });
         add.disabled = list.children.length >= 12;
     };
@@ -292,22 +300,21 @@ document.addEventListener('DOMContentLoaded', () => {
     list.addEventListener('click', event => {
         const row = event.target.closest('.catalog-proposal-row');
         if (!row) return;
-        if (event.target.closest('.proposal-remove') && list.children.length > 2) row.remove();
+        if (event.target.closest('.proposal-remove') && list.children.length > 1) row.remove();
         if (event.target.closest('.proposal-move-up') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
         if (event.target.closest('.proposal-move-down') && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
         update();
     });
     const cropDialog = document.querySelector('#catalogImageCropDialog');
     const cropCanvas = document.querySelector('#catalogCropCanvas');
+    const cropStage = document.querySelector('.catalog-crop-stage');
     const cropContext = cropCanvas.getContext('2d');
     const cropWidth = document.querySelector('#cropOutputWidth');
     const cropHeight = document.querySelector('#cropOutputHeight');
-    const cropZoom = document.querySelector('#cropZoom');
     let activeCropInput = null;
     let cropImage = null;
-    let cropPanX = 0;
-    let cropPanY = 0;
-    let cropPointer = null;
+    let cropImageRect = null;
+    let cropDrag = null;
     let cropSaved = false;
     const cropObjectUrls = new WeakMap();
     const cropUrlFor = file => {
@@ -316,29 +323,35 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const drawCrop = () => {
         if (!cropImage) return;
-        const width = Math.max(100, Math.min(4000, Number(cropWidth.value) || 1200));
-        const height = Math.max(100, Math.min(4000, Number(cropHeight.value) || 900));
+        const width = Math.max(100, Math.min(4000, Number(cropWidth.value) || 1600));
+        const height = Math.max(100, Math.min(4000, Number(cropHeight.value) || 1200));
         cropCanvas.width = width;
         cropCanvas.height = height;
-        const baseScale = Math.max(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
-        const scale = baseScale * Number(cropZoom.value || 1);
-        const drawWidth = cropImage.naturalWidth * scale;
-        const drawHeight = cropImage.naturalHeight * scale;
-        const maxX = Math.max(0, (drawWidth - width) / 2);
-        const maxY = Math.max(0, (drawHeight - height) / 2);
-        cropPanX = Math.max(-maxX, Math.min(maxX, cropPanX));
-        cropPanY = Math.max(-maxY, Math.min(maxY, cropPanY));
+        const previewScale = Math.min(900 / width, (window.innerHeight * .58) / height, (window.innerWidth - 48) / width);
+        cropCanvas.style.width = `${width * previewScale}px`;
+        cropCanvas.style.height = `${height * previewScale}px`;
+        cropStage.style.width = `${width * previewScale}px`;
+        cropStage.style.height = `${height * previewScale}px`;
+        if (!cropImageRect) {
+            const scale = Math.min(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
+            const imageWidth = cropImage.naturalWidth * scale;
+            const imageHeight = cropImage.naturalHeight * scale;
+            cropImageRect = { x: (width - imageWidth) / 2, y: (height - imageHeight) / 2, width: imageWidth, height: imageHeight };
+        }
         cropContext.clearRect(0, 0, width, height);
         cropContext.fillStyle = '#f4f0e7';
         cropContext.fillRect(0, 0, width, height);
-        cropContext.drawImage(cropImage, (width - drawWidth) / 2 + cropPanX, (height - drawHeight) / 2 + cropPanY, drawWidth, drawHeight);
+        cropContext.drawImage(cropImage, cropImageRect.x, cropImageRect.y, cropImageRect.width, cropImageRect.height);
+        const resizeBox = cropStage.querySelector('[data-image-size-box]');
+        resizeBox.style.left = `${cropImageRect.x / width * 100}%`;
+        resizeBox.style.top = `${cropImageRect.y / height * 100}%`;
+        resizeBox.style.width = `${cropImageRect.width / width * 100}%`;
+        resizeBox.style.height = `${cropImageRect.height / height * 100}%`;
     };
     function openCropEditor(input, fileOrUrl) {
         activeCropInput = input;
         cropSaved = false;
-        cropPanX = 0;
-        cropPanY = 0;
-        cropZoom.value = '1';
+        cropImageRect = null;
         const image = new Image();
         cropImage = image;
         image.onload = () => { drawCrop(); cropDialog.showModal(); };
@@ -365,18 +378,35 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dialog?.open) renderPreview();
         }, 'image/jpeg', 0.9);
     });
-    [cropWidth, cropHeight, cropZoom].forEach(input => input.addEventListener('input', () => { cropPanX = 0; cropPanY = 0; drawCrop(); }));
-    cropCanvas.addEventListener('pointerdown', event => { cropPointer = { x: event.clientX, y: event.clientY }; cropCanvas.setPointerCapture(event.pointerId); });
-    cropCanvas.addEventListener('pointermove', event => {
-        if (!cropPointer) return;
+    [cropWidth, cropHeight].forEach(input => input.addEventListener('input', () => { cropImageRect = null; drawCrop(); }));
+    cropStage.addEventListener('pointerdown', event => {
+        const box = event.target.closest('[data-image-size-box]');
+        if (!box) return;
+        const handle = event.target.closest('[data-image-size-handle]');
         const bounds = cropCanvas.getBoundingClientRect();
-        cropPanX += (event.clientX - cropPointer.x) * (cropCanvas.width / bounds.width);
-        cropPanY += (event.clientY - cropPointer.y) * (cropCanvas.height / bounds.height);
-        cropPointer = { x: event.clientX, y: event.clientY };
+        cropDrag = { edge: handle?.dataset.imageSizeHandle || 'move', x: event.clientX, y: event.clientY,
+            unitX: cropCanvas.width / bounds.width, unitY: cropCanvas.height / bounds.height, rect: { ...cropImageRect } };
+        cropStage.setPointerCapture(event.pointerId);
+    });
+    cropStage.addEventListener('pointermove', event => {
+        if (!cropDrag) return;
+        const dx = (event.clientX - cropDrag.x) * cropDrag.unitX;
+        const dy = (event.clientY - cropDrag.y) * cropDrag.unitY;
+        const start = cropDrag.rect, edge = cropDrag.edge, width = cropCanvas.width, height = cropCanvas.height, min = 20;
+        let left = start.x, right = start.x + start.width, top = start.y, bottom = start.y + start.height;
+        if (edge === 'move') {
+            cropImageRect = { ...start, x: Math.max(0, Math.min(width - start.width, start.x + dx)), y: Math.max(0, Math.min(height - start.height, start.y + dy)) };
+        } else {
+            if (edge.includes('w')) left = Math.max(0, Math.min(right - min, left + dx));
+            if (edge.includes('e')) right = Math.min(width, Math.max(left + min, right + dx));
+            if (edge.includes('n')) top = Math.max(0, Math.min(bottom - min, top + dy));
+            if (edge.includes('s')) bottom = Math.min(height, Math.max(top + min, bottom + dy));
+            cropImageRect = { x: left, y: top, width: right - left, height: bottom - top };
+        }
         drawCrop();
     });
-    cropCanvas.addEventListener('pointerup', () => { cropPointer = null; });
-    cropCanvas.addEventListener('pointercancel', () => { cropPointer = null; });
+    cropStage.addEventListener('pointerup', () => { cropDrag = null; });
+    cropStage.addEventListener('pointercancel', () => { cropDrag = null; });
     cropDialog.addEventListener('close', () => {
         if (cropSaved || !activeCropInput?.files[0]) return;
         const row = activeCropInput.closest('.catalog-proposal-row');

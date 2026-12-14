@@ -15,6 +15,14 @@ function save_service_setting(string $key, string $value): void
 
 function ensure_service_logo_storage(): void
 {
+    if (DB_DRIVER === 'pgsql') {
+        db()->exec("CREATE TABLE IF NOT EXISTS project_images (
+          id CHAR(32) PRIMARY KEY,
+          mime VARCHAR(32) NOT NULL, content_base64 TEXT NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+        return;
+    }
     if (DB_DRIVER !== 'mysql') return;
     db()->exec("CREATE TABLE IF NOT EXISTS project_images (
       id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
@@ -46,9 +54,12 @@ function save_service_logo(array $file): string
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
+    $returnPanel = '';
+    $returnFocusCategoryId = max(0, (int)($_POST['focus_category_id'] ?? 0));
     try {
         $action = (string)($_POST['action'] ?? '');
         if ($action === 'save_identity') {
+            $returnPanel = 'identity';
             $palettes = ludeno_color_palettes();
             $palette = (string)($_POST['color_palette'] ?? 'ludeno');
             if (!isset($palettes[$palette])) throw new RuntimeException('Selecciona una gama de colores disponible.');
@@ -61,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             save_service_setting('logo_image', $logo);
             flash('success', 'La imagen del logo y la gama de colores se actualizaron.');
         } elseif ($action === 'add_category') {
+            $returnPanel = 'categories';
             $name = trim((string)($_POST['category_name'] ?? ''));
             if ($name === '' || mb_strlen($name, 'UTF-8') > 80) throw new RuntimeException('Escribe el nombre de la categoría (máximo 80 caracteres).');
             $transliterated = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
@@ -74,9 +86,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $end = '-' . $suffix;
                 $slug = substr($slugBase, 0, 90 - strlen($end)) . $end;
             }
-            db()->prepare('INSERT INTO categories (name,slug) VALUES (?,?)')->execute([$name, $slug]);
+            $position = (int)db()->query('SELECT COALESCE(MAX(sort_order),0)+1 FROM categories')->fetchColumn();
+            db()->prepare('INSERT INTO categories (name,slug,sort_order,display_row,display_column) VALUES (?,?,?,?,?)')->execute([$name, $slug, $position, (int)ceil($position / 3), (($position - 1) % 3) + 1]);
             flash('success', 'Categoría agregada. Ya aparece en el catálogo y en cotizaciones mixtas.');
+        } elseif ($action === 'save_business_data') {
+            $returnPanel = 'business';
+            $address = trim((string)($_POST['business_address'] ?? ''));
+            $contract = trim((string)($_POST['business_contract'] ?? ''));
+            if (mb_strlen($address, 'UTF-8') > 255 || mb_strlen($contract, 'UTF-8') > 5000) throw new RuntimeException('Revisa los límites de dirección y condiciones del servicio.');
+            $socialValues = [];
+            foreach (['whatsapp_url', 'facebook_url', 'tiktok_url', 'instagram_url', 'youtube_url', 'website_url'] as $key) {
+                $url = trim((string)($_POST[$key] ?? ''));
+                if ($url !== '' && (!filter_var($url, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true))) {
+                    throw new RuntimeException('Cada enlace social debe ser una URL completa que empiece con https://.');
+                }
+                $socialValues[$key] = $url;
+            }
+            save_service_setting('business_address', $address);
+            save_service_setting('business_contract', $contract);
+            foreach ($socialValues as $key => $url) save_service_setting($key, $url);
+            flash('success', 'Dirección, condiciones y enlaces sociales guardados.');
+        } elseif ($action === 'save_service_order') {
+            $returnPanel = 'services-order';
+            $orders = is_array($_POST['service_order'] ?? null) ? $_POST['service_order'] : [];
+            $serviceCategories = is_array($_POST['service_category'] ?? null) ? $_POST['service_category'] : [];
+            $saveInCategory = db()->prepare('UPDATE projects SET sort_order=? WHERE id=? AND category_id=?');
+            $saveUncategorized = db()->prepare('UPDATE projects SET sort_order=? WHERE id=? AND category_id IS NULL');
+            foreach ($orders as $projectId => $position) {
+                $projectId = (int)$projectId;
+                $position = max(1, min(9999, (int)$position));
+                $categoryId = (int)($serviceCategories[$projectId] ?? 0);
+                if ($categoryId > 0) $saveInCategory->execute([$position, $projectId, $categoryId]);
+                else $saveUncategorized->execute([$position, $projectId]);
+            }
+            flash('success', 'Orden de servicios actualizado.');
         } elseif ($action === 'delete_category') {
+            $returnPanel = 'categories';
             $categoryId = max(0, (int)($_POST['category_id'] ?? 0));
             if (!$categoryId) throw new RuntimeException('Selecciona una categoría válida.');
             $delete = db()->prepare('DELETE FROM categories WHERE id = ?');
@@ -89,12 +134,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         error_log($error->getMessage());
         flash('error', $error instanceof RuntimeException && !($error instanceof PDOException) ? $error->getMessage() : 'No se pudieron guardar los cambios. Revisa que la migración de ajustes esté aplicada.');
     }
-    redirect('service_settings.php');
+    $returnUrl = 'service_settings.php' . ($returnPanel !== '' ? '?panel=' . rawurlencode($returnPanel) : '');
+    if ($returnPanel === 'services-order' && $returnFocusCategoryId > 0) $returnUrl .= '&categoria_id=' . $returnFocusCategoryId . '#service-category-' . $returnFocusCategoryId;
+    redirect($returnUrl);
 }
 
 $settings = ludeno_site_settings();
 $palettes = ludeno_color_palettes();
-$categories = db()->query('SELECT c.id,c.name,c.slug,(SELECT COUNT(*) FROM projects p WHERE p.category_id=c.id) AS project_count FROM categories c ORDER BY c.name')->fetchAll();
+$categories = db()->query('SELECT c.id,c.name,c.slug,c.sort_order,c.display_row,c.display_column,(SELECT COUNT(*) FROM projects p WHERE p.category_id=c.id) AS project_count FROM categories c ORDER BY c.sort_order,c.name')->fetchAll();
+$services = db()->query('SELECT p.id,p.category_id,p.title,p.short_description,p.sort_order,c.name AS category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY CASE WHEN p.category_id IS NULL THEN 1 ELSE 0 END,c.sort_order,c.name,CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END,p.created_at DESC')->fetchAll();
+$servicesByCategory = [];
+foreach ($categories as $category) $servicesByCategory[(int)$category['id']] = ['category' => $category, 'services' => []];
+$uncategorizedServices = [];
+foreach ($services as $service) {
+    $categoryId = (int)($service['category_id'] ?? 0);
+    if ($categoryId > 0 && isset($servicesByCategory[$categoryId])) $servicesByCategory[$categoryId]['services'][] = $service;
+    else $uncategorizedServices[] = $service;
+}
+$availablePanels = ['identity', 'categories', 'business', 'services-order'];
+$selectedPanel = $_GET['panel'] ?? '';
+if (!is_string($selectedPanel) || !in_array($selectedPanel, $availablePanels, true)) $selectedPanel = '';
+$focusCategoryId = max(0, (int)($_GET['categoria_id'] ?? 0));
+$panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar servicios y categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden'];
 $logoSrc = str_starts_with((string)$settings['logo_image'], 'image.php?') || str_starts_with((string)$settings['logo_image'], 'assets/') ? '../' . $settings['logo_image'] : $settings['logo_image'];
 $title = 'Actualización de datos de servicios';
 $base = '../';
@@ -104,10 +165,21 @@ include __DIR__ . '/../includes/header.php';
 <div class="admin-layout">
     <?php include __DIR__ . '/partials/sidebar.php'; ?>
     <main class="admin-content service-settings-page">
-        <a class="back" href="module.php?seccion=service-updates">← Módulo de servicios</a>
+        <?php if ($selectedPanel !== ''): ?><a class="back" href="service_settings.php">← Volver a opciones</a><?php else: ?><a class="back" href="module.php?seccion=service-updates">← Módulo de servicios</a><?php endif; ?>
         <p class="eyebrow">IDENTIDAD Y CATÁLOGO · LÚDENO</p>
-        <h1 class="catalog-quote-page-title">Actualización de datos de servicios</h1>
-        <section class="service-settings-card">
+        <h1 class="catalog-quote-page-title"><?= e($selectedPanel !== '' ? $panelTitles[$selectedPanel] : 'Actualización de datos de servicios') ?></h1>
+        <?php if ($selectedPanel === ''): ?>
+        <nav class="service-settings-dashboard" aria-label="Opciones de actualización de servicios">
+            <a class="service-settings-tile tile-prices" href="index.php"><span aria-hidden="true">▤</span><strong>Actualización de precios</strong></a>
+            <a class="service-settings-tile tile-specs" href="index.php"><span aria-hidden="true">●</span><strong>Actualizar especificaciones técnicas</strong></a>
+            <a class="service-settings-tile tile-add" href="service_settings.php?panel=services-order"><span aria-hidden="true">＋</span><strong>Agregar muebles por categoría</strong></a>
+            <a class="service-settings-tile tile-business" href="service_settings.php?panel=business"><span aria-hidden="true">✎</span><strong>Editar dirección, condiciones y redes</strong></a>
+            <a class="service-settings-tile tile-services" href="service_settings.php?panel=categories"><span aria-hidden="true">▣</span><strong>Actualizar servicios y categorías</strong></a>
+            <a class="service-settings-tile tile-order" href="service_settings.php?panel=services-order"><span aria-hidden="true">↕</span><strong>Editar servicios y su orden</strong></a>
+            <a class="service-settings-tile tile-logo" href="service_settings.php?panel=identity"><span aria-hidden="true">▧</span><strong>Cambiar logo y colores</strong></a>
+        </nav>
+        <?php endif; ?>
+        <?php if ($selectedPanel === 'identity'): ?><section class="service-settings-card" id="identity">
             <h2>Logo y gama de colores</h2>
             <p>La gama elegida se aplica en todo el sitio. Lúdeno es la opción predeterminada.</p>
             <form method="post" enctype="multipart/form-data">
@@ -124,8 +196,8 @@ include __DIR__ . '/../includes/header.php';
                 </div></fieldset>
                 <button class="button" type="submit">Guardar identidad</button>
             </form>
-        </section>
-        <section class="service-settings-card">
+        </section><?php endif; ?>
+        <?php if ($selectedPanel === 'categories'): ?><section class="service-settings-card" id="categories">
             <h2>Categorías del catálogo</h2>
             <p>Las categorías nuevas estarán disponibles en el catálogo y al preparar cotizaciones mixtas.</p>
             <form class="service-category-add" method="post">
@@ -133,10 +205,93 @@ include __DIR__ . '/../includes/header.php';
                 <label>Nueva categoría<input name="category_name" maxlength="80" required placeholder="Ej.: Dormitorios"></label>
                 <button class="button" type="submit">＋ Añadir categoría</button>
             </form>
-            <?php if ($categories): ?><div class="table-wrap"><table><thead><tr><th>Categoría</th><th>Proyectos asociados</th><th>Acción</th></tr></thead><tbody>
-                <?php foreach ($categories as $category): ?><tr><td><?= e($category['name']) ?><small><?= e($category['slug']) ?></small></td><td><?= (int)$category['project_count'] ?></td><td><form method="post" onsubmit="return confirm('¿Eliminar <?= e($category['name']) ?>? Los proyectos se conservarán, pero quedarán sin categoría.')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="<?= (int)$category['id'] ?>"><button class="service-category-delete" type="submit">Eliminar</button></form></td></tr><?php endforeach; ?>
-            </tbody></table></div><?php endif; ?>
-        </section>
+            <?php if ($categories): ?><div class="category-management-list">
+                <?php foreach ($categories as $category): ?><div class="category-management-item"><div><strong><?= e($category['name']) ?></strong><small><?= (int)$category['project_count'] ?> muebles</small></div><button class="button secondary category-delete-toggle" type="button" data-category-delete="<?= (int)$category['id'] ?>">Eliminar categoría</button></div><?php endforeach; ?>
+            </div><?php foreach ($categories as $category): ?><form id="delete-category-<?= (int)$category['id'] ?>" class="hidden" method="post" onsubmit="return confirm('¿Eliminar <?= e($category['name']) ?>? Sus muebles quedarán sin categoría.')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="<?= (int)$category['id'] ?>"></form><?php endforeach; ?><?php else: ?><p>Aún no hay categorías. Añade la primera para poder guardar muebles en ella.</p><?php endif; ?>
+        </section><?php endif; ?>
+        <?php if ($selectedPanel === 'business'): ?><section class="service-settings-card" id="business-data">
+            <h2>Dirección, condiciones y redes sociales</h2>
+            <p>Los enlaces guardados se usarán en los accesos sociales de las cotizaciones públicas.</p>
+            <form method="post" class="service-business-form">
+                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_business_data">
+                <label>Dirección del negocio<input name="business_address" maxlength="255" value="<?= e((string)$settings['business_address']) ?>" placeholder="Dirección de Lúdeno"></label>
+                <label>Condiciones del servicio / contrato<textarea name="business_contract" rows="5" maxlength="5000" placeholder="Escribe condiciones generales, tiempos o términos que quieras guardar"><?= e((string)$settings['business_contract']) ?></textarea></label>
+                <div class="service-social-settings">
+                    <?php foreach (['whatsapp_url' => 'WhatsApp', 'facebook_url' => 'Facebook', 'tiktok_url' => 'TikTok', 'instagram_url' => 'Instagram', 'youtube_url' => 'YouTube', 'website_url' => 'Página web'] as $key => $label): ?>
+                        <label><?= e($label) ?><input type="url" name="<?= e($key) ?>" value="<?= e((string)$settings[$key]) ?>" placeholder="https://..."></label>
+                    <?php endforeach; ?>
+                </div>
+                <button class="button" type="submit">Guardar información</button>
+            </form>
+        </section><?php endif; ?>
+        <?php if ($selectedPanel === 'services-order'): ?><section class="service-settings-card" id="services-order">
+            <h2>Editar servicios y su orden</h2>
+            <p>En cada categoría, arrastra los seis puntos para ordenar los muebles. Usa <strong>Agregar mueble</strong> para crear uno dentro de esa categoría.</p>
+            <?php if ($categories || $uncategorizedServices): ?><form method="post" id="serviceOrderForm"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_service_order"><input type="hidden" name="focus_category_id" value="<?= $focusCategoryId ?>">
+                <?php foreach ($servicesByCategory as $categoryId => $group): $category = $group['category']; ?><section class="service-category-order-group" id="service-category-<?= (int)$categoryId ?>"><header><div><p class="eyebrow">CATEGORÍA</p><h3><?= e($category['name']) ?></h3></div><a class="button secondary" href="project_form.php?return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">＋ Agregar mueble</a></header>
+                    <?php if ($group['services']): ?><div class="service-sort-list" data-service-list>
+                        <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" draggable="true" data-service-item><span class="service-drag-handle" aria-label="Arrastrar mueble" title="Arrastrar para reordenar">⠿</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>
+                    </div><?php else: ?><p class="service-category-empty">Aún no hay muebles en esta categoría.</p><?php endif; ?>
+                </section><?php endforeach; ?>
+                <?php if ($uncategorizedServices): ?><section class="service-category-order-group"><header><div><p class="eyebrow">CATEGORÍA</p><h3>Sin categoría</h3></div></header><div class="service-sort-list" data-service-list>
+                    <?php foreach ($uncategorizedServices as $index => $service): ?><article class="service-sort-item" draggable="true" data-service-item><span class="service-drag-handle" aria-label="Arrastrar mueble" title="Arrastrar para reordenar">⠿</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="0"></article><?php endforeach; ?>
+                </div></section><?php endif; ?>
+                <button class="button" type="submit">Guardar orden</button>
+            </form><?php foreach ($services as $service): ?><form id="delete-service-<?= (int)$service['id'] ?>" class="hidden" method="post" action="project_delete.php?return_to=service-settings&amp;categoria_id=<?= (int)($service['category_id'] ?? 0) ?>" onsubmit="return confirm('¿Eliminar <?= e($service['title']) ?>?')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$service['id'] ?>"></form><?php endforeach; ?><?php else: ?><p>Aún no hay categorías. <a href="service_settings.php?panel=categories">Agrega una categoría</a> y luego podrás añadirle muebles.</p><?php endif; ?>
+        </section><?php endif; ?>
     </main>
 </div>
+<script>
+document.querySelectorAll('[data-category-delete]').forEach(button => button.addEventListener('click', () => {
+    const form = document.querySelector(`#delete-category-${button.dataset.categoryDelete}`);
+    if (form) form.requestSubmit();
+}));
+document.querySelectorAll('[data-service-delete]').forEach(button => button.addEventListener('click', () => {
+    const form = document.querySelector(`#delete-service-${button.dataset.serviceDelete}`);
+    if (form) form.requestSubmit();
+}));
+const serviceOrderForm = document.querySelector('#serviceOrderForm');
+const serviceLists = Array.from(document.querySelectorAll('[data-service-list]'));
+const updateServicePositions = list => list.querySelectorAll('[data-service-item]').forEach((item, index) => {
+    const order = item.querySelector('input[name^="service_order"]');
+    if (order) order.value = String(index + 1);
+});
+serviceLists.forEach(list => {
+    let draggedService = null;
+    let originalServiceOrder = [];
+    list.querySelectorAll('[data-service-item]').forEach(item => {
+        item.addEventListener('dragstart', event => {
+            if (!event.target.closest('.service-drag-handle')) { event.preventDefault(); return; }
+            draggedService = item;
+            originalServiceOrder = Array.from(list.querySelectorAll('[data-service-item]'), row => row.querySelector('input[name^="service_order"]')?.name ?? '');
+            item.classList.add('is-dragging');
+            event.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragover', event => {
+            event.preventDefault();
+            if (!draggedService || draggedService === item) return;
+            const bounds = item.getBoundingClientRect();
+            const insertAfter = event.clientY > bounds.top + bounds.height / 2;
+            list.querySelectorAll('[data-service-item]').forEach(row => row.classList.remove('drop-before'));
+            item.classList.toggle('drop-before', !insertAfter);
+            list.insertBefore(draggedService, insertAfter ? item.nextSibling : item);
+        });
+        item.addEventListener('dragend', () => {
+            item.classList.remove('is-dragging');
+            list.querySelectorAll('[data-service-item]').forEach(row => row.classList.remove('drop-before'));
+            draggedService = null;
+            updateServicePositions(list);
+            const nextServiceOrder = Array.from(list.querySelectorAll('[data-service-item]'), row => row.querySelector('input[name^="service_order"]')?.name ?? '');
+            if (originalServiceOrder.join('|') !== nextServiceOrder.join('|')) {
+                const categorySection = list.closest('.service-category-order-group');
+                const focusInput = serviceOrderForm?.querySelector('[name="focus_category_id"]');
+                const focusedId = Number(categorySection?.id.replace('service-category-', '') || 0);
+                if (focusInput) focusInput.value = String(focusedId);
+                window.setTimeout(() => serviceOrderForm?.requestSubmit(), 0);
+            }
+        });
+    });
+});
+serviceOrderForm?.addEventListener('submit', () => serviceLists.forEach(updateServicePositions));
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

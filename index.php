@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/site_settings.php';
+$siteSettings = ludeno_site_settings();
 $title = 'Diseño de muebles a medida | Lúdeno'; $description = 'Explora propuestas de muebles personalizados para cocina, sala y dormitorio. Diseñamos ambientes a tu medida.'; $base = '';
-$categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
-$projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, p.created_at DESC')->fetchAll();
+$categories = db()->query('SELECT * FROM categories ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order, name')->fetchAll();
+$projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END, p.created_at DESC')->fetchAll();
 $projectImageCandidates = [];
 foreach ($projects as $previewProject) {
     $projectImageCandidates[] = $previewProject['proposal_one_url'];
@@ -11,7 +13,7 @@ foreach ($projects as $previewProject) {
 foreach ($projects as $previewProject) {
     $projectImageCandidates[] = $previewProject['image_url'];
 }
-$ogImage = public_preview_image($projectImageCandidates);
+$ogImage = public_preview_image([...$projectImageCandidates, $siteSettings['logo_image']]);
 $requestedCategory = $_GET['categoria'] ?? '';
 if (is_string($requestedCategory)) {
     foreach ($categories as $category) {
@@ -28,7 +30,7 @@ if (is_string($requestedCategory)) {
         }
         $ogTitle = 'Lúdeno | Propuestas de ' . $category['name'];
         $ogDescription = 'Diseño de muebles a medida para ' . lcfirst($category['name']) . ', creado por Lúdeno.';
-        $categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
+        $categoryImageCandidates[] = $siteSettings['logo_image'];
         $ogImage = public_preview_image($categoryImageCandidates);
         if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
         $previewVersion = ($_GET['preview'] ?? '') === '7' ? '&preview=7' : '';
@@ -83,8 +85,8 @@ include __DIR__ . '/includes/header.php';
             <p class="filters-help">Elige una categoría o comparte el enlace directo con tu cliente.</p>
             <button class="filter active" data-filter="all" aria-pressed="true">TODOS</button>
             <?php foreach ($categories as $category): ?>
-                <div class="category-filter-group">
-                    <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
+                <div class="category-filter-group" style="--category-row:<?= max(3, (int)($category['display_row'] ?: (int)ceil((int)$category['sort_order'] / 3)) + 2) ?>;--category-column:<?= max(1, (int)($category['display_column'] ?: (((int)$category['sort_order'] - 1) % 3 + 1))) ?>;--category-order:<?= max(1, (int)$category['sort_order']) ?>">
+                    <button class="filter" style="--category-row:<?= max(1, (int)($category['display_row'] ?: 1)) ?>;--category-column:<?= max(1, (int)($category['display_column'] ?: 1)) ?>" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
                     <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
                 </div>
             <?php endforeach; ?>
@@ -128,5 +130,5 @@ include __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 </section>
-<section class="catalog-contact" id="contacto"><div><p class="eyebrow">03 · HAGAMOS REALIDAD TU IDEA</p><h2>¿Tienes un espacio<br>por transformar?</h2><p>Cuéntanos qué tienes en mente y preparemos una propuesta para ti.</p></div><form action="contacto.php" method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input name="name" placeholder="Tu nombre" required><input name="email" type="email" placeholder="Tu correo electrónico" required><input name="subject" placeholder="¿Qué espacio quieres diseñar?" required><textarea name="message" rows="3" placeholder="Cuéntanos un poco más..." required></textarea><p class="contact-whatsapp-note">Al continuar, WhatsApp abrirá tu consulta completa para que la revises y la envíes.</p><button class="catalog-button" type="submit">ENVIAR POR WHATSAPP ↗</button></form></section>
+<section class="catalog-contact" id="contacto"><div><p class="eyebrow">03 · HAGAMOS REALIDAD TU IDEA</p><h2>¿Tienes un espacio<br>por transformar?</h2><p>Cuéntanos qué tienes en mente y preparemos una propuesta para ti.</p></div><form action="contacto.php" method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><div class="visually-hidden" aria-hidden="true"><label>Deja este campo vacío<input name="website" tabindex="-1" autocomplete="off"></label></div><input name="name" maxlength="120" placeholder="Tu nombre" required><input name="email" type="email" maxlength="160" placeholder="Tu correo electrónico" required><input name="subject" maxlength="180" placeholder="¿Qué espacio quieres diseñar?" required><textarea name="message" rows="3" maxlength="5000" placeholder="Cuéntanos un poco más..." required></textarea><p class="contact-whatsapp-note">Al continuar, WhatsApp abrirá tu consulta completa para que la revises y la envíes.</p><button class="catalog-button" type="submit">ENVIAR POR WHATSAPP ↗</button></form></section>
 </main><?php include __DIR__ . '/includes/footer.php'; ?>

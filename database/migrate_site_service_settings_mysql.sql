@@ -7,3 +7,14 @@ CREATE TABLE IF NOT EXISTS site_settings (
 
 INSERT INTO site_settings (setting_key, setting_value) VALUES ('color_palette', 'ludeno')
 ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key);
+
+ALTER TABLE categories
+  ADD COLUMN sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+  ADD COLUMN display_row INT UNSIGNED NOT NULL DEFAULT 0,
+  ADD COLUMN display_column INT UNSIGNED NOT NULL DEFAULT 0;
+
+ALTER TABLE projects
+  ADD COLUMN sort_order INT UNSIGNED NOT NULL DEFAULT 0;
+
+UPDATE categories SET sort_order = id WHERE sort_order = 0;
+UPDATE projects SET sort_order = id WHERE sort_order = 0;

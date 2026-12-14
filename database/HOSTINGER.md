@@ -46,11 +46,19 @@ Importa una sola vez `migrate_catalog_quote_proposals_mysql.sql` en esa misma ba
 
 ## 3.3 Cotizaciones mixtas
 
-Importa una sola vez `migrate_mixed_quotes_mysql.sql` en la misma base general. Crea las tablas para las cotizaciones mixtas y sus productos; no se configura otra base. En el módulo **Cotizaciones de catálogo mixtas**, usa **Nueva cotización mixta** y **Añadir otro producto** para combinar proyectos de diferentes categorías.
+Importa una sola vez `migrate_mixed_quotes_mysql.sql` en la misma base general. Crea las tablas para cotizaciones mixtas y sus servicios; no se configura otra base. En el módulo **Cotizaciones de catálogo mixtas**, usa **Nueva cotización mixta** y **Agregar otro servicio** para reunir varios muebles.
 
 ## 3.4 Datos de clientes e imágenes de cotización
 
 Después de las migraciones 3.1 y 3.3, importa una sola vez `migrate_quote_clients_and_mixed_media_mysql.sql` en la misma base. Agrega nombre y celular a las cotizaciones de catálogo y una tabla para guardar imágenes y propuestas adjuntas a una cotización mixta.
+
+## 3.6 Imágenes y propuestas por servicio mixto
+
+Después de 3.3 y 3.4, importa una sola vez `migrate_mixed_quote_service_proposals_mysql.sql` en la misma base. Agrega referencia y portada a cada servicio, más una tabla para sus propuestas e imágenes con precios. Las cotizaciones mixtas nuevas ya guardan cada servicio de forma independiente; el campo antiguo de cantidad queda en la tabla por compatibilidad, pero ya no aparece en el formulario.
+
+## 3.5 Ajustes de servicios e identidad del sitio
+
+Importa una sola vez `migrate_site_service_settings_mysql.sql` en la misma base general. Guarda la gama de colores, el logo, la dirección, condiciones y enlaces sociales. También agrega posición de fila y columna para categorías y orden configurable para servicios.
 
 ## 4. Persistencia de imágenes nuevas
 
@@ -59,6 +67,10 @@ Las imágenes que se suban desde el panel se guardan en la tabla MySQL `project_
 Incluye `image.php` al publicar la nueva versión. Las fotos ya existentes que todavía usan rutas `assets/uploads/` continúan dependiendo de esos archivos, así que conserva esa carpeta durante las actualizaciones. El cambio solo afecta las imágenes subidas después de publicar esta versión; no vuelve a cargar ni modifica las fotos anteriores.
 
 Incluye `project_images` en las copias de seguridad de la base de datos para conservar las imágenes nuevas al restaurar el catálogo.
+
+La conexión general local del proyecto se llama `portfolio_db`, pero Hostinger asigna nombres con prefijo. En `.env`, `DB_NAME`, `DB_USER` y `DB_HOST` deben ser los valores exactos que muestra hPanel; no uses `portfolio_db` salvo que ese sea el nombre que Hostinger asignó.
+
+Si tienes acceso SSH y una base nueva sin usuarios, crea el administrador con `php scripts/create_admin.php usuario "Nombre completo"`. No vuelvas a importar el SQL de instalación sobre una base existente: elimina y recrea tablas.
 
 ## 5. Subir las imágenes y archivos
 

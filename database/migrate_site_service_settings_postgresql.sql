@@ -6,3 +6,11 @@ CREATE TABLE IF NOT EXISTS site_settings (
 );
 INSERT INTO site_settings (setting_key, setting_value) VALUES ('color_palette', 'ludeno')
 ON CONFLICT (setting_key) DO NOTHING;
+
+ALTER TABLE categories
+  ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS display_row INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS display_column INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
+UPDATE categories SET sort_order = id WHERE sort_order = 0;
+UPDATE projects SET sort_order = id WHERE sort_order = 0;

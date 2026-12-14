@@ -1,5 +1,5 @@
 -- Base de datos del catálogo digital Lúdeno
--- Usuario inicial: ludeno | Contraseña inicial: 123
+-- Crea el primer usuario administrativo con scripts/create_admin.php después de importar.
 
 SET NAMES utf8mb4;
 
@@ -11,6 +11,7 @@ DROP TABLE IF EXISTS project_proposals;
 DROP TABLE IF EXISTS projects;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS site_settings;
 
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -20,10 +21,21 @@ CREATE TABLE users (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE site_settings (
+  setting_key VARCHAR(80) NOT NULL PRIMARY KEY,
+  setting_value TEXT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO site_settings (setting_key, setting_value) VALUES ('color_palette', 'ludeno');
+
 CREATE TABLE categories (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,
-  slug VARCHAR(90) NOT NULL UNIQUE
+  slug VARCHAR(90) NOT NULL UNIQUE,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+  display_row INT UNSIGNED NOT NULL DEFAULT 0,
+  display_column INT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE projects (
@@ -47,6 +59,7 @@ CREATE TABLE projects (
   client_name VARCHAR(160) NULL,
   client_phone VARCHAR(40) NULL,
   currency VARCHAR(10) NOT NULL DEFAULT 'Bs',
+  sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   featured TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -64,10 +77,6 @@ CREATE TABLE messages (
   is_read TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Hash BCrypt de la contraseña: 123
-INSERT INTO users (username, password, full_name) VALUES
-('ludeno', '$2y$10$uDEPRLuZzR9lP7m34nSkyeXVtuk6mHIX2bk3.kHWOxSREqu2FwwIG', 'Ludeno');
 
 INSERT INTO categories (name, slug) VALUES
 ('Cocinas', 'cocinas'),
@@ -166,6 +175,8 @@ CREATE TABLE mixed_quote_items (
   project_id INT UNSIGNED NULL,
   product_name VARCHAR(200) NOT NULL,
   description VARCHAR(255) NULL,
+  quote_reference VARCHAR(160) NULL,
+  cover_image_url VARCHAR(500) NULL,
   quantity DECIMAL(10,2) NOT NULL DEFAULT 1,
   unit_price DECIMAL(12,2) NOT NULL DEFAULT 0,
   sort_order INT UNSIGNED NOT NULL DEFAULT 1,
@@ -174,6 +185,17 @@ CREATE TABLE mixed_quote_items (
   CONSTRAINT fk_mixed_quote_items_quote FOREIGN KEY (mixed_quote_id) REFERENCES mixed_quotes(id) ON DELETE CASCADE,
   CONSTRAINT fk_mixed_quote_items_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
   CONSTRAINT fk_mixed_quote_items_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE mixed_quote_item_proposals (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  mixed_quote_item_id INT UNSIGNED NOT NULL,
+  image_url VARCHAR(500) NOT NULL,
+  price DECIMAL(12,2) NULL,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_mixed_item_proposals_order (mixed_quote_item_id, sort_order),
+  CONSTRAINT fk_mixed_item_proposals_item FOREIGN KEY (mixed_quote_item_id) REFERENCES mixed_quote_items(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE mixed_quote_media (

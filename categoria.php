@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/site_settings.php';
+$siteSettings = ludeno_site_settings();
 
 $slug = $_GET['slug'] ?? '';
 if (!is_string($slug) || $slug === '') {
@@ -15,7 +17,7 @@ if (!$category) {
     exit('Categoría no encontrada');
 }
 
-$projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY featured DESC, created_at DESC');
+$projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY featured DESC, CASE WHEN sort_order=0 THEN 99999 ELSE sort_order END, created_at DESC');
 $projectsQuery->execute([(int)$category['id']]);
 $projects = $projectsQuery->fetchAll();
 $returnProjectId = filter_var($_GET['volver'] ?? null, FILTER_VALIDATE_INT) ?: 0;
@@ -39,7 +41,7 @@ foreach ($projects as $project) {
 foreach ($projects as $project) {
     $categoryImageCandidates[] = $project['image_url'];
 }
-$categoryImageCandidates[] = 'assets/images/logo-ludeno-oficial.png';
+$categoryImageCandidates[] = $siteSettings['logo_image'];
 $ogImage = public_preview_image($categoryImageCandidates);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
 $ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']));

@@ -4,7 +4,7 @@ require_login();
 $title = 'Proyectos · Admin';
 $base = '../';
 $activeAdminMenu = 'projects';
-$projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();
+$projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END,p.created_at DESC')->fetchAll();
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
@@ -21,7 +21,7 @@ include __DIR__ . '/../includes/header.php';
             <div><strong><?= count($projects) ?></strong><span>Proyectos publicados</span></div>
             <div><strong><?= count(array_filter($projects, fn($p) => $p['featured'])) ?></strong><span>Destacados</span></div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="projects">
             <table>
                 <thead>
                     <tr><th>Proyecto</th><th>Categoría</th><th>Estado</th><th>Acciones</th></tr>

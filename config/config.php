@@ -110,7 +110,15 @@ function public_preview_image(array $candidates): string
 }
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params(['httponly'=>true, 'secure'=>env_value('RENDER') === 'true' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'), 'samesite'=>'Lax']);
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => env_value('RENDER') === 'true'
+            || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
@@ -142,6 +150,14 @@ function db(): PDO
 function e(?string $value): string { return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8'); }
 function redirect(string $url): never { header('Location: ' . $url); exit; }
 function csrf_token(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
-function check_csrf(): void { if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('Token de seguridad inválido.'); } }
+function check_csrf(): void
+{
+    $sessionToken = $_SESSION['csrf'] ?? null;
+    $submittedToken = $_POST['csrf'] ?? null;
+    if (!is_string($sessionToken) || !is_string($submittedToken) || !hash_equals($sessionToken, $submittedToken)) {
+        http_response_code(419);
+        exit('Token de seguridad inválido.');
+    }
+}
 function flash(string $type, string $message, ?string $link = null, ?string $linkLabel = null): void { $_SESSION['flash'] = compact('type', 'message', 'link', 'linkLabel'); }
 function get_flash(): ?array { $flash = $_SESSION['flash'] ?? null; unset($_SESSION['flash']); return $flash; }

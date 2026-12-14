@@ -23,16 +23,7 @@ $projects = [];
 $mixedQuotes = [];
 $completedQuotes = [];
 if ($section === 'catalog-quotes') {
-    $groupSlugs = ['cocinas', 'salas'];
-    $categoryQuery = db()->prepare('SELECT id, name, slug FROM categories WHERE slug IN (?, ?)');
-    $categoryQuery->execute($groupSlugs);
-    $availableCategories = [];
-    foreach ($categoryQuery->fetchAll() as $category) {
-        $availableCategories[$category['slug']] = $category;
-    }
-    foreach ($groupSlugs as $slug) {
-        if (isset($availableCategories[$slug])) $catalogGroups[] = $availableCategories[$slug];
-    }
+    $catalogGroups = db()->query('SELECT id,name,slug FROM categories ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order,name')->fetchAll();
 
     $requestedGroup = $_GET['categoria'] ?? '';
     if (is_string($requestedGroup) && $requestedGroup !== '') {
@@ -47,7 +38,7 @@ if ($section === 'catalog-quotes') {
             exit('Grupo de catálogo no encontrado.');
         }
 
-        $projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY created_at DESC');
+        $projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY CASE WHEN sort_order=0 THEN 99999 ELSE sort_order END,created_at DESC');
         $projectsQuery->execute([(int)$selectedGroup['id']]);
         $projects = $projectsQuery->fetchAll();
     }
@@ -56,7 +47,7 @@ if ($section === 'mixed-quotes') {
     $mixedQuotes = db()->query('SELECT q.*, (SELECT COUNT(*) FROM mixed_quote_items i WHERE i.mixed_quote_id = q.id) AS item_count FROM mixed_quotes q ORDER BY q.updated_at DESC, q.id DESC')->fetchAll();
 }
 if ($section === 'completed-quotes') {
-    $catalogRows = db()->query('SELECT p.id, p.client_name, p.client_phone, p.title, p.price_proposal_one, p.price, p.currency, p.created_at FROM projects p ORDER BY p.created_at DESC')->fetchAll();
+    $catalogRows = db()->query("SELECT p.id, p.client_name, p.client_phone, p.title, p.price_proposal_one, p.price, p.currency, p.created_at FROM projects p WHERE (p.client_name IS NOT NULL AND p.client_name <> '') OR (p.client_phone IS NOT NULL AND p.client_phone <> '') ORDER BY p.created_at DESC")->fetchAll();
     foreach ($catalogRows as $row) {
         $completedQuotes[] = [
             'type' => 'catalog', 'id' => (int)$row['id'], 'client_name' => $row['client_name'], 'client_phone' => $row['client_phone'],
@@ -85,28 +76,22 @@ include __DIR__ . '/../includes/header.php';
 <div class="admin-layout">
     <?php include __DIR__ . '/partials/sidebar.php'; ?>
     <main class="admin-content admin-module-content">
-        <p class="eyebrow">MÓDULO DE ADMINISTRACIÓN</p>
-        <h1><?= e($modules[$section]['title']) ?></h1>
         <?php if ($section === 'catalog-quotes'): ?>
             <?php if (!$selectedGroup): ?>
-                <p class="admin-module-intro">Selecciona el grupo de catálogo que quieres administrar.</p>
+                <div class="catalog-category-picker-heading"><h1>SELECCIONE UNA CUENTA PARA<br>COTIZACION</h1><a class="button catalog-menu-button" href="index.php">Ir al menú</a></div>
                 <div class="catalog-quote-groups">
                     <?php foreach ($catalogGroups as $group): ?>
-                        <?php
-                        $countQuery = db()->prepare('SELECT COUNT(*) FROM projects WHERE category_id = ?');
-                        $countQuery->execute([(int)$group['id']]);
-                        $projectCount = (int)$countQuery->fetchColumn();
-                        ?>
                         <a class="catalog-quote-group" href="module.php?seccion=catalog-quotes&amp;categoria=<?= e($group['slug']) ?>">
-                            <span class="catalog-quote-group-icon" aria-hidden="true"><?= $group['slug'] === 'cocinas' ? '⌂' : '▤' ?></span>
-                            <span><strong><?= e($group['name']) ?></strong><small><?= $projectCount ?> proyectos</small></span>
-                            <span class="catalog-quote-group-arrow" aria-hidden="true">↗</span>
+                            <span><?= e(mb_strtoupper($group['name'], 'UTF-8')) ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>
+                <?php if (!$catalogGroups): ?><div class="admin-module-placeholder admin-module-empty"><h2>Aún no tienes categorías de catálogo.</h2><p>Agrega tus categorías desde Actualización de datos de servicios para que aparezcan aquí.</p></div><?php endif; ?>
             <?php else: ?>
+                <p class="eyebrow">MÓDULO DE ADMINISTRACIÓN</p>
+                <h1><?= e($modules[$section]['title']) ?></h1>
                 <div class="admin-module-list-header">
-                    <a class="back" href="module.php?seccion=catalog-quotes">← Volver a grupos</a>
+                    <a class="back" href="module.php?seccion=catalog-quotes">← Volver a categorías</a>
                     <a class="button" href="catalog_quote_form.php?categoria=<?= e($selectedGroup['slug']) ?>">+ Nueva cotización</a>
                 </div>
                 <div class="admin-module-list-title">
@@ -116,13 +101,13 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($projects): ?>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Proyecto</th><th>Precios de propuestas</th><th>Acciones</th></tr></thead>
+                            <thead><tr><th>Proyecto</th><th>Precios de propuestas</th></tr></thead>
                             <tbody>
                                 <?php foreach ($projects as $project): ?>
                                     <tr>
                                         <td class="project-cell">
-                                            <img src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="<?= e($project['title']) ?>">
-                                            <span><?= e($project['title']) ?><small><?= e($project['short_description']) ?><?php if (!empty($project['client_name']) || !empty($project['client_phone'])): ?><br>Cliente: <?= e($project['client_name']) ?> · <?= e($project['client_phone']) ?><?php endif; ?></small></span>
+                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Editar <?= e($project['title']) ?>"></a>
+                                            <span><a class="catalog-project-edit-link" href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><?= e($project['title']) ?></a><small><?= e($project['short_description']) ?><?php if (!empty($project['client_name']) || !empty($project['client_phone'])): ?><br>Cliente: <?= e($project['client_name']) ?> · <?= e($project['client_phone']) ?><?php endif; ?></small></span>
                                         </td>
                                         <td class="quote-price-list">
                                             <?php
@@ -137,9 +122,6 @@ include __DIR__ . '/../includes/header.php';
                                                 <span>Propuesta <?= sprintf('%02d', (int)$proposalPrice['sort_order']) ?>: <?= $proposalPrice['price'] !== null ? number_format((float)$proposalPrice['price'], 0, ',', '.') . ' ' . e($project['currency']) : 'Sin precio' ?></span>
                                             <?php endforeach; ?>
                                         </td>
-                                        <td class="actions">
-                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>">Editar</a>
-                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -147,21 +129,23 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                 <?php else: ?>
                     <div class="admin-module-placeholder admin-module-empty">
-                        <span class="admin-module-placeholder-icon" aria-hidden="true">✦</span>
+                        <span class="admin-module-placeholder-icon" aria-hidden="true">âœ¦</span>
                         <h2>Aún no hay proyectos en <?= e(lcfirst($selectedGroup['name'])) ?>.</h2>
                         <p>Crea la primera cotización para este grupo.</p>
                     </div>
                 <?php endif; ?>
             <?php endif; ?>
         <?php elseif ($section === 'mixed-quotes'): ?>
+            <p class="eyebrow">MÓDULO DE ADMINISTRACIÓN</p>
+            <h1><?= e($modules[$section]['title']) ?></h1>
             <div class="admin-module-list-header">
                 <p class="admin-module-intro">Combina productos de diferentes categorías y prepara una sola cotización.</p>
-                <a class="button" href="mixed_quote_form.php">＋ Nueva cotización mixta</a>
+                <a class="button" href="mixed_quote_form.php">ï¼‹ Nueva cotización mixta</a>
             </div>
             <?php if ($mixedQuotes): ?>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Última actualización</th><th>Acciones</th></tr></thead>
+                        <thead><tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Ãšltima actualización</th><th>Acciones</th></tr></thead>
                         <tbody>
                             <?php foreach ($mixedQuotes as $mixedQuote): ?>
                                 <tr>
@@ -177,35 +161,32 @@ include __DIR__ . '/../includes/header.php';
                 </div>
             <?php else: ?>
                 <section class="admin-module-placeholder admin-module-empty">
-                    <span class="admin-module-placeholder-icon" aria-hidden="true">✦</span>
+                    <span class="admin-module-placeholder-icon" aria-hidden="true">âœ¦</span>
                     <h2>Aún no hay cotizaciones mixtas.</h2>
                     <p>Crea una y añade productos de distintas categorías en la misma cotización.</p>
                 </section>
             <?php endif; ?>
         <?php elseif ($section === 'completed-quotes'): ?>
+            <p class="eyebrow">MÓDULO DE ADMINISTRACIÓN</p>
+            <h1><?= e($modules[$section]['title']) ?></h1>
             <p class="admin-module-intro">Cotizaciones de catálogo y mixtas, ordenadas por fecha de creación.</p>
             <?php if ($completedQuotes): ?>
                 <div class="table-wrap">
                     <table class="completed-quotes-table">
-                        <thead><tr><th>Nombre</th><th>Celular</th><th>Servicio / productos</th><th>Precio</th><th>Portafolio</th><th>Fecha y hora</th><th>Eliminar</th></tr></thead>
+                        <thead><tr><th>Nombre</th><th>Celular</th><th>Servicio / productos</th><th>Precio</th><th>Portafolio</th><th>Fecha y hora</th><th>Acción</th></tr></thead>
                         <tbody>
                             <?php foreach ($completedQuotes as $completedQuote): ?>
                                 <tr>
                                     <td><?= e($completedQuote['client_name'] ?: 'Sin nombre') ?><small><?= $completedQuote['type'] === 'mixed' ? 'Cotización mixta' : 'Cotización de catálogo' ?></small></td>
-                                    <td><?= e($completedQuote['client_phone'] ?: '—') ?></td>
+                                    <td><?= e($completedQuote['client_phone'] ?: 'â€”') ?></td>
                                     <td class="completed-quote-services">
-                                        <?php if ($completedQuote['services']): ?><ul><?php foreach ($completedQuote['services'] as $service): ?><li><?= e($service) ?></li><?php endforeach; ?></ul><?php else: ?>—<?php endif; ?>
+                                        <?php if ($completedQuote['services']): ?><ul><?php foreach ($completedQuote['services'] as $service): ?><li><?= e($service) ?></li><?php endforeach; ?></ul><?php else: ?>â€”<?php endif; ?>
                                     </td>
                                     <td><?= $completedQuote['price'] !== null ? number_format((float)$completedQuote['price'], 2, ',', '.') . ' ' . e($completedQuote['currency']) : 'Consultar' ?></td>
                                     <td><a class="completed-portfolio-link" href="<?= e($completedQuote['portfolio_url']) ?>" target="_blank" rel="noopener">Ver portafolio ↗</a></td>
                                     <td><?= e(date('d/m/Y H:i', strtotime((string)$completedQuote['created_at']))) ?></td>
                                     <td>
-                                        <form class="completed-quote-delete" method="post" action="completed_quote_delete.php" onsubmit="return confirm('¿Eliminar esta cotización y sus detalles?')">
-                                            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                                            <input type="hidden" name="type" value="<?= e($completedQuote['type']) ?>">
-                                            <input type="hidden" name="id" value="<?= (int)$completedQuote['id'] ?>">
-                                            <button type="submit" aria-label="Eliminar cotización">Eliminar</button>
-                                        </form>
+                                        <span>Conservar registro</span>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -214,14 +195,16 @@ include __DIR__ . '/../includes/header.php';
                 </div>
             <?php else: ?>
                 <section class="admin-module-placeholder admin-module-empty">
-                    <span class="admin-module-placeholder-icon" aria-hidden="true">✦</span>
+                    <span class="admin-module-placeholder-icon" aria-hidden="true">âœ¦</span>
                     <h2>Aún no hay cotizaciones registradas.</h2>
                     <p>Aquí aparecerán las cotizaciones de catálogo y las cotizaciones mixtas.</p>
                 </section>
             <?php endif; ?>
         <?php else: ?>
+            <p class="eyebrow">MÓDULO DE ADMINISTRACIÓN</p>
+            <h1><?= e($modules[$section]['title']) ?></h1>
             <section class="admin-module-placeholder" aria-labelledby="modulePlaceholderTitle">
-                <span class="admin-module-placeholder-icon" aria-hidden="true">✦</span>
+                <span class="admin-module-placeholder-icon" aria-hidden="true">âœ¦</span>
                 <p class="eyebrow">ESPACIO CREADO</p>
                 <h2 id="modulePlaceholderTitle">Este módulo está listo para organizarse.</h2>
                 <p><?= e($modules[$section]['description']) ?></p>

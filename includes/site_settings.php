@@ -17,7 +17,7 @@ function ludeno_site_settings(): array
 {
     static $settings = null;
     if ($settings !== null) return $settings;
-    $settings = ['color_palette' => 'ludeno', 'logo_image' => 'assets/images/logo-ludeno-oficial.png'];
+    $settings = ['color_palette' => 'ludeno', 'logo_image' => 'assets/images/logo-ludeno-oficial.png', 'business_address' => '', 'business_contract' => '', 'whatsapp_url' => '', 'facebook_url' => '', 'tiktok_url' => '', 'instagram_url' => '', 'youtube_url' => '', 'website_url' => ''];
     try {
         foreach (db()->query('SELECT setting_key, setting_value FROM site_settings')->fetchAll() as $setting) {
             if (array_key_exists((string)$setting['setting_key'], $settings) && $setting['setting_value'] !== null && $setting['setting_value'] !== '') {
@@ -29,4 +29,17 @@ function ludeno_site_settings(): array
     }
     if (!isset(ludeno_color_palettes()[$settings['color_palette']])) $settings['color_palette'] = 'ludeno';
     return $settings;
+}
+
+function ludeno_whatsapp_link(string $message): string
+{
+    $url = ludeno_site_settings()['whatsapp_url'] ?: 'https://wa.me/59174850831';
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) return 'https://wa.me/59174850831?text=' . rawurlencode($message);
+    parse_str((string)($parts['query'] ?? ''), $query);
+    $query['text'] = $message;
+    $authority = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+    $path = $parts['path'] ?? '';
+    $fragment = isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
+    return $parts['scheme'] . '://' . $authority . $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) . $fragment;
 }

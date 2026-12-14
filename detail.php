@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/site_settings.php';
 $id = (int)($_GET['id'] ?? 0);
 $slug = $_GET['slug'] ?? '';
 if ($id > 0) {
@@ -23,7 +24,7 @@ $description = $project['short_description'];
 $ogTitle = 'Lúdeno | ' . $project['title'] . ' · Diseño a medida';
 $ogDescription = 'Propuesta personalizada de ' . $project['title'] . ', diseñada por Lúdeno. Conoce el diseño, sus opciones y precio.';
 $ogImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']));
-if ($ogImage === '') $ogImage = public_preview_image(['assets/images/logo-ludeno-oficial.png']);
+if ($ogImage === '') $ogImage = public_preview_image([$siteSettings['logo_image']]);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
 $ogUrl = public_url('detail.php?slug=' . rawurlencode($project['slug']));
 $base = '';
@@ -63,14 +64,15 @@ $initialGalleryIndex = count($galleryImages) > 1 ? 1 : 0;
 $initialQuotePrice = $galleryImages[$initialGalleryIndex]['formatted_price']
     ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar');
 $quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((string)$project['short_description']);
-$socialIcons = [
-    'WhatsApp' => ['class' => 'whatsapp', 'icon' => 'WA'],
-    'Facebook' => ['class' => 'facebook', 'icon' => 'f'],
-    'TikTok' => ['class' => 'tiktok', 'icon' => '♪'],
-    'Instagram' => ['class' => 'instagram', 'icon' => '◎'],
-    'YouTube' => ['class' => 'youtube', 'icon' => '▶'],
-    'Web' => ['class' => 'web', 'icon' => '⌂'],
-];
+$siteSettings = ludeno_site_settings();
+$socialIcons = array_filter([
+    'WhatsApp' => ['class' => 'whatsapp', 'icon' => 'WA', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre ' . $project['title'] . '.')],
+    'Facebook' => ['class' => 'facebook', 'icon' => 'f', 'url' => $siteSettings['facebook_url']],
+    'TikTok' => ['class' => 'tiktok', 'icon' => '♪', 'url' => $siteSettings['tiktok_url']],
+    'Instagram' => ['class' => 'instagram', 'icon' => '◎', 'url' => $siteSettings['instagram_url']],
+    'YouTube' => ['class' => 'youtube', 'icon' => '▶', 'url' => $siteSettings['youtube_url']],
+    'Web' => ['class' => 'web', 'icon' => '⌂', 'url' => $siteSettings['website_url'] ?: public_url('index.php')],
+], static fn($social) => trim((string)$social['url']) !== '');
 $relatedProjects = [];
 $relatedLabel = $project['category_name'] ?: $project['room'];
 if (!empty($project['category_id'])) {
@@ -133,14 +135,21 @@ include __DIR__ . '/includes/header.php';
         <?php if ($socialIcons): ?>
             <nav class="quote-social-links" aria-label="Redes y página web de Lúdeno">
                 <?php foreach ($socialIcons as $network => $socialIcon): ?>
-                    <span class="quote-social-item quote-social-<?= e($socialIcon['class']) ?>" role="img" aria-label="<?= e($network) ?>" title="<?= e($network) ?>">
+                    <a class="quote-social-item quote-social-<?= e($socialIcon['class']) ?>" href="<?= e($socialIcon['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir <?= e($network) ?> de Lúdeno" title="<?= e($network) ?>">
                         <span class="quote-social-icon" aria-hidden="true"><?= e($socialIcon['icon']) ?></span>
-                    </span>
+                    </a>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
         <span class="visually-hidden" id="galleryStatus" aria-live="polite"></span>
     </section>
+    <?php if (trim((string)$siteSettings['business_address']) !== '' || trim((string)$siteSettings['business_contract']) !== ''): ?>
+        <details class="quote-business-conditions">
+            <summary>Dirección y condiciones del servicio</summary>
+            <?php if (trim((string)$siteSettings['business_address']) !== ''): ?><p><strong>Dirección:</strong> <?= e($siteSettings['business_address']) ?></p><?php endif; ?>
+            <?php if (trim((string)$siteSettings['business_contract']) !== ''): ?><p><?= nl2br(e($siteSettings['business_contract'])) ?></p><?php endif; ?>
+        </details>
+    <?php endif; ?>
     <?php if (!empty($project['category_slug'])): ?>
         <a class="proposal-more-link" href="categoria.php?slug=<?= rawurlencode($project['category_slug']) ?>&amp;volver=<?= $id ?>">Ver más propuestas de <?= e(lcfirst($project['category_name'])) ?> <span>↗</span></a>
     <?php endif; ?>
