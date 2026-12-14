@@ -45,9 +45,12 @@ foreach ($items as $item) {
 }
 $moreProposalsUrl = '';
 if ($moreCategorySlugs) {
-    $slugsQuery = implode(',', array_map('rawurlencode', array_values($moreCategorySlugs)));
+    $slugs = array_values($moreCategorySlugs);
+    $slugsQuery = implode(',', array_map('rawurlencode', $slugs));
     $shareToken = $publicToken !== '' ? mixed_quote_share_token($id, $publicToken) : '';
-    $moreProposalsUrl = public_url('categoria.php?slugs=' . $slugsQuery . ($shareToken !== '' ? '&volver_mixta=' . rawurlencode($shareToken) : ''));
+    // Keep `slug` as a fallback for older deployed category.php versions;
+    // the updated page uses `slugs` to show every category in the mixed quote.
+    $moreProposalsUrl = public_url('categoria.php?slug=' . rawurlencode($slugs[0]) . '&slugs=' . $slugsQuery . ($shareToken !== '' ? '&volver_mixta=' . rawurlencode($shareToken) : ''));
 }
 foreach ($items as &$item) {
     $proposalQuery = db()->prepare('SELECT image_url, price, sort_order FROM mixed_quote_item_proposals WHERE mixed_quote_item_id = ? ORDER BY sort_order, id');
