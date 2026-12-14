@@ -3,7 +3,17 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/site_settings.php';
 $siteSettings = ludeno_site_settings();
 $title = 'Diseño de muebles a medida | Lúdeno'; $description = 'Explora propuestas de muebles personalizados para cocina, sala y dormitorio. Diseñamos ambientes a tu medida.'; $base = '';
-$categories = db()->query('SELECT * FROM categories ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order, name')->fetchAll();
+try {
+    $categories = db()->query('SELECT * FROM categories ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order, name')->fetchAll();
+} catch (PDOException $error) {
+    // Sigue cargando el catálogo si el hosting aún no tiene la migración del orden visual.
+    $categories = db()->query('SELECT * FROM categories ORDER BY sort_order, name')->fetchAll();
+    foreach ($categories as &$category) {
+        $category['display_row'] = 0;
+        $category['display_column'] = 0;
+    }
+    unset($category);
+}
 $projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END, p.created_at DESC')->fetchAll();
 $projectImageCandidates = [];
 foreach ($projects as $previewProject) {
