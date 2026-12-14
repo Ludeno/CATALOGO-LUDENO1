@@ -151,7 +151,7 @@ include __DIR__ . '/includes/header.php';
         </details>
     <?php endif; ?>
     <?php if (!empty($project['category_slug'])): ?>
-        <a class="proposal-more-link" href="categoria.php?slug=<?= rawurlencode($project['category_slug']) ?>&amp;volver=<?= $id ?>">Ver más propuestas de <?= e(lcfirst($project['category_name'])) ?> <span>↗</span></a>
+        <a class="proposal-more-link" href="<?= e(public_url('categoria.php?slug=' . rawurlencode($project['category_slug']) . '&volver=' . $id)) ?>">Ver más propuestas de <?= e(lcfirst($project['category_name'])) ?> <span>↗</span></a>
     <?php endif; ?>
     <div class="detail-footer">
         <p><?= e($project['technologies'] ?: 'Diseño personalizado') ?></p>
