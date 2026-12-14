@@ -33,9 +33,22 @@ $id = (int)$quote['id'];
 $publicToken = trim((string)($quote['public_token'] ?? ''));
 $isPublicView = $providedToken !== '' && $publicToken !== '' && (hash_equals($publicToken, $providedToken) || hash_equals(mixed_quote_share_token($id, $publicToken), $providedToken));
 if (!$isPublicView) require_login();
-$itemQuery = db()->prepare('SELECT i.*, c.name AS category_name, p.image_url AS project_image FROM mixed_quote_items i LEFT JOIN categories c ON c.id = i.category_id LEFT JOIN projects p ON p.id = i.project_id WHERE i.mixed_quote_id = ? ORDER BY i.sort_order, i.id');
+$itemQuery = db()->prepare('SELECT i.*, c.name AS category_name, c.slug AS category_slug, p.image_url AS project_image FROM mixed_quote_items i LEFT JOIN categories c ON c.id = i.category_id LEFT JOIN projects p ON p.id = i.project_id WHERE i.mixed_quote_id = ? ORDER BY i.sort_order, i.id');
 $itemQuery->execute([$id]);
 $items = $itemQuery->fetchAll();
+$moreCategorySlugs = [];
+foreach ($items as $item) {
+    $itemCategorySlug = trim((string)($item['category_slug'] ?? ''));
+    if ($itemCategorySlug !== '' && preg_match('/^[a-z0-9-]+$/iD', $itemCategorySlug)) {
+        $moreCategorySlugs[$itemCategorySlug] = $itemCategorySlug;
+    }
+}
+$moreProposalsUrl = '';
+if ($moreCategorySlugs) {
+    $slugsQuery = implode(',', array_map('rawurlencode', array_values($moreCategorySlugs)));
+    $shareToken = $publicToken !== '' ? mixed_quote_share_token($id, $publicToken) : '';
+    $moreProposalsUrl = public_url('categoria.php?slugs=' . $slugsQuery . ($shareToken !== '' ? '&volver_mixta=' . rawurlencode($shareToken) : ''));
+}
 foreach ($items as &$item) {
     $proposalQuery = db()->prepare('SELECT image_url, price, sort_order FROM mixed_quote_item_proposals WHERE mixed_quote_item_id = ? ORDER BY sort_order, id');
     $proposalQuery->execute([(int)$item['id']]);
@@ -100,6 +113,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if (count($items) > 1): ?><div class="mixed-item-carousel-controls" aria-label="Deslizar entre cotizaciones"><button type="button" data-mixed-item-prev aria-label="Cotización anterior">‹</button><div class="mixed-item-carousel-dots"><?php foreach ($items as $itemIndex => $_item): ?><button type="button" data-mixed-item-dot="<?= $itemIndex ?>" aria-label="Ver siguiente cotización"<?= $itemIndex === 0 ? ' aria-current="true"' : '' ?>></button><?php endforeach; ?></div><button type="button" data-mixed-item-next aria-label="Siguiente cotización">›</button></div><?php endif; ?>
                 </div>
             </section>
+            <?php if ($moreProposalsUrl !== ''): ?><a class="proposal-more-link mixed-quote-more-proposals" href="<?= e($moreProposalsUrl) ?>">Ver más propuestas <span>↗</span></a><?php endif; ?>
             <?php if ($media): ?>
                 <section class="mixed-quote-media-section"><h2>Imágenes y propuestas</h2><div class="mixed-quote-media-list">
                     <?php foreach ($media as $attachment): ?>

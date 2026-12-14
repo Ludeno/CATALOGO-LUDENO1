@@ -2378,6 +2378,23 @@ tbody tr:hover {
 .mixed-quote-social-links a:hover { background: var(--deep); color: var(--white); }
 .mixed-quote-social-links .quote-social-item { padding: 0; border-radius: 50%; }
 .mixed-quote-social-links .quote-social-item:hover { color: #fff; filter: brightness(.92); }
+.mixed-quote-public-layout { background: #f7f4ec; }
+.mixed-quote-public-view .mixed-quote-proposal { border-color: #dfc36a; background: #fbf8f1; }
+.mixed-quote-public-view .mixed-quote-items-section,
+.mixed-quote-public-view .mixed-quote-media-section,
+.mixed-quote-public-view .mixed-quote-notes { background: #f2eee3; }
+.mixed-quote-public-view .mixed-quote-view-item { border-color: #dfc36a; background: #fbf8f1; }
+.mixed-quote-public-view .mixed-proposal-carousel,
+.mixed-quote-public-view .mixed-carousel-slide,
+.mixed-quote-public-view .mixed-quote-view-image { background: #3c4654; }
+.mixed-quote-public-view .mixed-carousel-slide img,
+.mixed-quote-public-view .mixed-quote-view-image img { object-fit: contain; }
+.mixed-quote-public-view .mixed-carousel-slide figcaption { border-color: #dfc36a; background: #102c43; color: #fff; }
+.mixed-quote-public-view .mixed-carousel-slide figcaption strong { color: #f4ce58; }
+.mixed-quote-public-view .mixed-carousel-arrow { border: 2px solid #fff; background: rgba(16,44,67,.92); color: #fff; }
+.mixed-quote-public-view .mixed-carousel-dots button.active { background: #f4ce58; }
+.mixed-quote-public-view .mixed-item-carousel-controls > button { border-color: #dfc36a; background: #102c43; color: #f4ce58; }
+.mixed-quote-public-view .mixed-item-carousel-dots button[aria-current="true"] { border-color: #f4ce58; background: #f4ce58; }
 @media (max-width: 760px) { .mixed-quote-view-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   .mixed-quote-public-layout { width: 100%; overflow-x: clip; }
@@ -2400,7 +2417,7 @@ tbody tr:hover {
   .mixed-quote-public-view .mixed-item-carousel-controls > button { width: 40px; height: 40px; }
   .mixed-quote-public-view .mixed-quote-view-item { border-radius: 11px; }
   .mixed-quote-public-view .mixed-carousel-slide { grid-template-rows: auto auto; aspect-ratio: auto; padding: .45rem; }
-  .mixed-quote-public-view .mixed-carousel-slide img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 7px; background: #f1eee6; }
+  .mixed-quote-public-view .mixed-carousel-slide img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 7px; background: #3c4654; }
   .mixed-quote-public-view .mixed-carousel-slide figcaption { position: static; margin: .5rem 0 0; padding: .58rem .7rem; border-radius: 8px; font-size: .78rem; }
   .mixed-quote-public-view .mixed-carousel-slide figcaption strong { font-size: 1.05rem; }
   .mixed-quote-public-view .mixed-carousel-arrow { top: 36%; width: 38px; height: 38px; font-size: 1.55rem; }
@@ -3947,9 +3964,9 @@ tbody tr:hover {
     height: clamp(260px, 44vh, 460px);
     aspect-ratio: 4 / 3;
     flex-direction: column;
-    border: 1px solid rgba(20, 48, 69, .12);
+    border: 1px solid #dfc36a;
     border-radius: 10px;
-    background: #fff;
+    background: #102c43;
   }
   .proposal-view .gallery-slide > img:not(.gallery-slide-backdrop) {
     position: relative;
@@ -3968,11 +3985,13 @@ tbody tr:hover {
     justify-content: space-between;
     gap: .6rem;
     padding: 9px 11px;
-    background: #fff;
-    color: #17344a;
+    border-top: 1px solid #dfc36a;
+    background: linear-gradient(110deg, #102c43, #183b54);
+    color: #fff;
     font-size: .75rem;
   }
-  .proposal-view .gallery-slide-price span { color: #96711d; font-weight: 700; text-align: right; }
+  .proposal-view .gallery-slide-price strong { color: #fff; }
+  .proposal-view .gallery-slide-price span { color: #f4ce58; font-weight: 700; text-align: right; }
   .proposal-view .gallery-viewport { overflow: auto; }
   .proposal-view .gallery-project-price { display: none; }
   .proposal-view .gallery-arrow,

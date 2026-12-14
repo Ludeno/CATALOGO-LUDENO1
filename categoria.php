@@ -3,7 +3,11 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/site_settings.php';
 $siteSettings = ludeno_site_settings();
 
-$slug = $_GET['slug'] ?? '';
+$rawCategorySlugs = $_GET['slugs'] ?? '';
+$categorySlugs = is_string($rawCategorySlugs)
+    ? array_values(array_unique(array_filter(array_map('trim', explode(',', $rawCategorySlugs)), static fn($value) => preg_match('/^[a-z0-9-]+$/iD', $value))))
+    : [];
+$slug = $_GET['slug'] ?? ($categorySlugs[0] ?? '');
 if (!is_string($slug) || $slug === '') {
     http_response_code(404);
     exit('Categoría no encontrada');
@@ -17,10 +21,32 @@ if (!$category) {
     exit('Categoría no encontrada');
 }
 
-$projectsQuery = db()->prepare('SELECT * FROM projects WHERE category_id = ? ORDER BY featured DESC, CASE WHEN sort_order=0 THEN 99999 ELSE sort_order END, created_at DESC');
-$projectsQuery->execute([(int)$category['id']]);
+$categories = [$category];
+if (count($categorySlugs) > 1) {
+    $categoryPlaceholders = implode(',', array_fill(0, count($categorySlugs), '?'));
+    $categoriesQuery = db()->prepare("SELECT id, name, slug FROM categories WHERE slug IN ($categoryPlaceholders) ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order, name");
+    $categoriesQuery->execute($categorySlugs);
+    $categories = $categoriesQuery->fetchAll();
+    if (!$categories) {
+        http_response_code(404);
+        exit('No se encontraron esas categorías.');
+    }
+    $category = $categories[0];
+    $categoryIds = array_map(static fn($item) => (int)$item['id'], $categories);
+    $projectPlaceholders = implode(',', array_fill(0, count($categoryIds), '?'));
+    $projectsQuery = db()->prepare("SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM projects p LEFT JOIN categories c ON c.id = p.category_id WHERE p.category_id IN ($projectPlaceholders) ORDER BY c.sort_order, p.featured DESC, CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END, p.created_at DESC");
+    $projectsQuery->execute($categoryIds);
+} else {
+    $categorySlugs = [(string)$category['slug']];
+    $projectsQuery = db()->prepare('SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM projects p LEFT JOIN categories c ON c.id = p.category_id WHERE p.category_id = ? ORDER BY p.featured DESC, CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END, p.created_at DESC');
+    $projectsQuery->execute([(int)$category['id']]);
+}
 $projects = $projectsQuery->fetchAll();
 $returnProjectId = filter_var($_GET['volver'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+$returnMixedToken = $_GET['volver_mixta'] ?? '';
+if (!is_string($returnMixedToken) || !preg_match('/^[A-Za-z0-9_-]{16,64}$/D', $returnMixedToken)) $returnMixedToken = '';
+$categoryNames = array_column($categories, 'name');
+$categoryNameLabel = count($categoryNames) > 1 ? implode(' y ', array_map('lcfirst', $categoryNames)) : (string)$category['name'];
 $returnProjectIndex = null;
 foreach ($projects as $index => $project) {
     if ((int)$project['id'] === $returnProjectId) {
@@ -29,10 +55,10 @@ foreach ($projects as $index => $project) {
     }
 }
 
-$title = 'Propuestas de ' . $category['name'] . ' | Lúdeno';
-$description = 'Explora diseños de ' . lcfirst($category['name']) . ' a medida. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
-$ogTitle = 'Lúdeno | Propuestas de ' . $category['name'];
-$ogDescription = 'Diseño de muebles a medida para ' . lcfirst($category['name']) . ', creado por Lúdeno.';
+$title = 'Propuestas de ' . $categoryNameLabel . ' | Lúdeno';
+$description = 'Explora diseños a medida de ' . $categoryNameLabel . '. Encuentra una propuesta para transformar tu espacio con Lúdeno.';
+$ogTitle = 'Lúdeno | Propuestas de ' . $categoryNameLabel;
+$ogDescription = 'Diseño de muebles a medida de ' . $categoryNameLabel . ', creado por Lúdeno.';
 $categoryImageCandidates = [];
 foreach ($projects as $project) {
     $categoryImageCandidates[] = $project['proposal_one_url'];
@@ -44,20 +70,24 @@ foreach ($projects as $project) {
 $categoryImageCandidates[] = $siteSettings['logo_image'];
 $ogImage = public_preview_image($categoryImageCandidates);
 if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=7';
-$ogUrl = public_url('categoria.php?slug=' . rawurlencode($category['slug']));
+$categoryUrlSlugs = implode(',', array_map('rawurlencode', $categorySlugs));
+$ogUrl = public_url('categoria.php?slugs=' . $categoryUrlSlugs);
+$returnMixedUrl = $returnMixedToken !== '' ? public_url('q/' . rawurlencode($returnMixedToken)) : '';
 $base = '';
 
 include __DIR__ . '/includes/header.php';
 ?>
 <main class="category-landing">
     <?php if ($projects): ?>
-        <section class="category-projects" id="propuestas" aria-label="Propuestas de <?= e($category['name']) ?>">
+        <section class="category-projects" id="propuestas" aria-label="Propuestas de <?= e($categoryNameLabel) ?>">
             <div class="category-carousel-heading">
                 <div>
-                    <p class="eyebrow">DISEÑOS A MEDIDA · <?= e(strtoupper($category['name'])) ?></p>
-                    <h1>Propuestas de <em><?= e($category['name']) ?></em></h1>
+                    <p class="eyebrow">DISEÑOS A MEDIDA · <?= e(strtoupper($categoryNameLabel)) ?></p>
+                    <h1>Propuestas de <em><?= e($categoryNameLabel) ?></em></h1>
                 </div>
-                <?php if ($returnProjectIndex !== null): ?>
+                <?php if ($returnMixedUrl !== ''): ?>
+                    <a class="category-back-link" href="<?= e($returnMixedUrl) ?>">VOLVER A MI PROPUESTA</a>
+                <?php elseif ($returnProjectIndex !== null): ?>
                     <a class="category-back-link" href="detail.php?id=<?= $returnProjectId ?>#proposalIntro">VOLVER A MI PROPUESTA</a>
                 <?php else: ?>
                     <a class="category-back-link" href="index.php#catalogo">VOLVER AL PORTAFOLIO</a>
@@ -70,7 +100,7 @@ include __DIR__ . '/includes/header.php';
                             <?php $previewImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url'])); ?>
                             <article class="category-project-slide"<?= $index === 0 ? ' id="fotos"' : '' ?> role="group" aria-roledescription="diapositiva" aria-label="Propuesta <?= $index + 1 ?> de <?= count($projects) ?>">
                                 <div class="category-project-title">
-                                    <p class="current-label">DISEÑO A MEDIDA · <?= e(strtoupper($category['name'])) ?></p>
+                                    <p class="current-label">DISEÑO A MEDIDA · <?= e(strtoupper($project['category_name'] ?? $category['name'])) ?></p>
                                     <h2><?= e($project['title']) ?></h2>
                                 </div>
                                 <div class="category-project-visual">
@@ -104,7 +134,7 @@ include __DIR__ . '/includes/header.php';
         <section class="catalog-empty">
             <span>PRÓXIMAMENTE</span>
             <h2>Estamos preparando nuevos diseños.</h2>
-            <p>Muy pronto encontrarás aquí propuestas de <?= e(lcfirst($category['name'])) ?>.</p>
+            <p>Muy pronto encontrarás aquí propuestas de <?= e($categoryNameLabel) ?>.</p>
             <a class="catalog-button" href="index.php#catalogo">VOLVER AL PORTAFOLIO</a>
         </section>
     <?php endif; ?>
