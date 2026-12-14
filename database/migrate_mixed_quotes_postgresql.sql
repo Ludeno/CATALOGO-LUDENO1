@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS mixed_quotes (
   id BIGSERIAL PRIMARY KEY,
   client_name VARCHAR(160) NOT NULL,
   client_phone VARCHAR(40),
+  public_token CHAR(64) UNIQUE,
   notes TEXT,
   total NUMERIC(12,2) NOT NULL DEFAULT 0,
   status VARCHAR(24) NOT NULL DEFAULT 'draft',

@@ -1,4 +1,20 @@
 const catalogCards = Array.from(document.querySelectorAll('.catalog-section .catalog-card'));
+document.querySelectorAll('input[name="client_name"]').forEach(input => {
+    const capitalizeClientName = () => {
+        const currentValue = input.value;
+        const normalizedValue = currentValue.replace(/(^|[\s\-'’])(\p{L})/gu, (_, separator, initial) => separator + initial.toLocaleUpperCase('es'));
+        if (normalizedValue === currentValue) return;
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        const normalizedBeforeStart = currentValue.slice(0, start ?? currentValue.length).replace(/(^|[\s\-'’])(\p{L})/gu, (_, separator, initial) => separator + initial.toLocaleUpperCase('es'));
+        const normalizedBeforeEnd = currentValue.slice(0, end ?? currentValue.length).replace(/(^|[\s\-'’])(\p{L})/gu, (_, separator, initial) => separator + initial.toLocaleUpperCase('es'));
+        input.value = normalizedValue;
+        input.setSelectionRange(normalizedBeforeStart.length, normalizedBeforeEnd.length);
+    };
+    capitalizeClientName();
+    input.addEventListener('input', capitalizeClientName);
+    input.addEventListener('blur', capitalizeClientName);
+});
 const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
 mobileMenuToggle?.addEventListener('click', () => {
     const expanded = mobileMenuToggle.getAttribute('aria-expanded') === 'true';

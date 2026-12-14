@@ -186,7 +186,7 @@ include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
     <?php include __DIR__ . '/partials/sidebar.php'; ?>
-    <main class="admin-content">
+    <main class="admin-content catalog-quote-admin-content">
         <a class="back" href="module.php?seccion=catalog-quotes&amp;categoria=<?= e($groupSlug) ?>">← Volver a <?= e($category['name']) ?></a>
         <p class="eyebrow">COTIZACIÓN DE CATÁLOGO · <?= e(mb_strtoupper($category['name'], 'UTF-8')) ?></p>
         <h1 class="catalog-quote-page-title"><?= $id ? 'Editar cotización' : 'Nueva cotización' ?></h1>

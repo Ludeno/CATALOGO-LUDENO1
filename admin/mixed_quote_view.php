@@ -1,14 +1,17 @@
 <?php
 $admin = true;
 require_once __DIR__ . '/../includes/auth.php';
-require_login();
 require_once __DIR__ . '/../includes/site_settings.php';
 
 $id = max(0, (int)($_GET['id'] ?? 0));
+$providedToken = (string)($_GET['token'] ?? '');
 $quoteQuery = db()->prepare('SELECT * FROM mixed_quotes WHERE id = ? LIMIT 1');
 $quoteQuery->execute([$id]);
 $quote = $quoteQuery->fetch();
 if (!$quote) { http_response_code(404); exit('Cotización mixta no encontrada.'); }
+$publicToken = trim((string)($quote['public_token'] ?? ''));
+$isPublicView = $providedToken !== '' && $publicToken !== '' && hash_equals($publicToken, $providedToken);
+if (!$isPublicView) require_login();
 $itemQuery = db()->prepare('SELECT i.*, c.name AS category_name, p.image_url AS project_image FROM mixed_quote_items i LEFT JOIN categories c ON c.id = i.category_id LEFT JOIN projects p ON p.id = i.project_id WHERE i.mixed_quote_id = ? ORDER BY i.sort_order, i.id');
 $itemQuery->execute([$id]);
 $items = $itemQuery->fetchAll();
@@ -21,6 +24,11 @@ unset($item);
 $mediaQuery = db()->prepare('SELECT * FROM mixed_quote_media WHERE mixed_quote_id = ? ORDER BY sort_order, id');
 $mediaQuery->execute([$id]);
 $media = $mediaQuery->fetchAll();
+$previewImagePath = (string)($items[0]['proposals'][0]['image_url'] ?? $items[0]['cover_image_url'] ?? $items[0]['project_image'] ?? $media[0]['image_url'] ?? '');
+$ogTitle = 'Propuesta personalizada para ' . (string)$quote['client_name'] . ' · Lúdeno';
+$ogDescription = trim((string)($quote['notes'] ?? '')) ?: 'Conoce la propuesta personalizada preparada por Lúdeno.';
+$ogUrl = public_url($_SERVER['REQUEST_URI'] ?? '/');
+if ($previewImagePath !== '') $ogImage = public_image_url($previewImagePath);
 $settings = ludeno_site_settings();
 $socialLinks = array_filter([
     'WhatsApp' => ['class' => 'whatsapp', 'icon' => 'WA', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre mi cotización.')],
@@ -35,10 +43,10 @@ $base = '../';
 $activeAdminMenu = 'completed-quotes';
 include __DIR__ . '/../includes/header.php';
 ?>
-<div class="admin-layout">
-    <?php include __DIR__ . '/partials/sidebar.php'; ?>
-    <main class="admin-content mixed-quote-portfolio">
-        <a class="back" href="module.php?seccion=completed-quotes">← Volver a cotizaciones realizadas</a>
+<div class="<?= $isPublicView ? 'mixed-quote-public-layout' : 'admin-layout' ?>">
+    <?php if (!$isPublicView) include __DIR__ . '/partials/sidebar.php'; ?>
+    <main class="admin-content mixed-quote-portfolio<?= $isPublicView ? ' mixed-quote-public-view' : '' ?>">
+        <?php if (!$isPublicView): ?><a class="back" href="module.php?seccion=completed-quotes">← Volver a cotizaciones realizadas</a><?php endif; ?>
         <section class="mixed-quote-proposal">
             <header class="mixed-quote-proposal-heading">
                 <a class="mixed-quote-brand" href="../index.php" target="_blank" rel="noopener"><img src="<?= e($brandLogoSrc) ?>" alt="Lúdeno"></a>

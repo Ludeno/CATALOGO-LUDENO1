@@ -58,6 +58,7 @@ CREATE TABLE projects (
   quote_reference VARCHAR(160) NULL,
   client_name VARCHAR(160) NULL,
   client_phone VARCHAR(40) NULL,
+  public_token CHAR(64) NULL UNIQUE,
   currency VARCHAR(10) NOT NULL DEFAULT 'Bs',
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   featured TINYINT(1) NOT NULL DEFAULT 0,

@@ -3,6 +3,54 @@ $admin = true;
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
 
+function catalog_client_whatsapp_url(string $phone, string $projectTitle, int $projectId): ?string
+{
+    $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
+    if (str_starts_with($digits, '00')) $digits = substr($digits, 2);
+    if (strlen($digits) === 9 && str_starts_with($digits, '0')) $digits = substr($digits, 1);
+    if (strlen($digits) === 8) $digits = '591' . $digits;
+    if (strlen($digits) < 10 || strlen($digits) > 15) return null;
+
+    $siteRoot = APP_URL;
+    if ($siteRoot === '') {
+        $siteRoot = rtrim((string)public_url(''), '/');
+        $siteRoot = preg_replace('~/admin$~i', '', $siteRoot) ?? $siteRoot;
+    }
+    $proposalUrl = rtrim($siteRoot, '/') . '/detail.php?id=' . $projectId . '#proposalIntro';
+    $message = 'La propuesta de ' . $projectTitle . ' · Lúdeno: ' . $proposalUrl;
+    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+}
+
+function mixed_quote_public_token(int $quoteId): string
+{
+    $query = db()->prepare('SELECT public_token FROM mixed_quotes WHERE id = ? LIMIT 1');
+    $query->execute([$quoteId]);
+    $token = (string)$query->fetchColumn();
+    if ($token !== '') return $token;
+
+    $token = bin2hex(random_bytes(32));
+    $save = db()->prepare("UPDATE mixed_quotes SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = '')");
+    $save->execute([$token, $quoteId]);
+    $query->execute([$quoteId]);
+    return (string)$query->fetchColumn();
+}
+
+function mixed_client_whatsapp_url(string $phone, int $quoteId): ?string
+{
+    $digits = preg_replace('/\\D+/', '', trim($phone)) ?? '';
+    if (str_starts_with($digits, '00')) $digits = substr($digits, 2);
+    if (strlen($digits) === 9 && str_starts_with($digits, '0')) $digits = substr($digits, 1);
+    if (strlen($digits) === 8) $digits = '591' . $digits;
+    if (strlen($digits) < 10 || strlen($digits) > 15) return null;
+
+    $token = mixed_quote_public_token($quoteId);
+    if ($token === '') return null;
+    $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
+    $proposalUrl = rtrim($siteRoot, '/') . '/admin/mixed_quote_view.php?id=' . $quoteId . '&token=' . rawurlencode($token);
+    $message = 'Tu propuesta personalizada de Lúdeno: ' . $proposalUrl;
+    return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+}
+
 $modules = [
     'catalog-quotes' => ['title' => 'Cotizaciones de catálogo', 'description' => 'Aquí organizaremos las cotizaciones creadas desde los proyectos del catálogo.'],
     'mixed-quotes' => ['title' => 'Cotizaciones de catálogo mixtas', 'description' => 'Aquí reuniremos las cotizaciones que combinan distintos servicios o propuestas.'],
@@ -101,9 +149,10 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($projects): ?>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Proyecto</th><th>Precios de propuestas</th></tr></thead>
+                            <thead><tr><th>Proyecto</th><th>Precios de propuestas</th><th>Acciones</th></tr></thead>
                             <tbody>
                                 <?php foreach ($projects as $project): ?>
+                                    <?php $clientWhatsappUrl = catalog_client_whatsapp_url((string)($project['client_phone'] ?? ''), (string)$project['title'], (int)$project['id']); ?>
                                     <tr>
                                         <td class="project-cell">
                                             <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Editar <?= e($project['title']) ?>"></a>
@@ -121,6 +170,9 @@ include __DIR__ . '/../includes/header.php';
                                             foreach ($proposalPrices as $proposalPrice): ?>
                                                 <span>Propuesta <?= sprintf('%02d', (int)$proposalPrice['sort_order']) ?>: <?= $proposalPrice['price'] !== null ? number_format((float)$proposalPrice['price'], 0, ',', '.') . ' ' . e($project['currency']) : 'Sin precio' ?></span>
                                             <?php endforeach; ?>
+                                        </td>
+                                        <td class="catalog-client-action">
+                                            <?php if ($clientWhatsappUrl): ?><a class="button catalog-send-client-button" href="<?= e($clientWhatsappUrl) ?>" target="_blank" rel="noopener noreferrer">Enviar al cliente</a><?php else: ?><button class="button catalog-send-client-button" type="button" disabled title="Edita la cotización y agrega un celular válido.">Enviar al cliente</button><small>Agrega el celular del cliente para enviar.</small><?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -140,7 +192,7 @@ include __DIR__ . '/../includes/header.php';
             <h1><?= e($modules[$section]['title']) ?></h1>
             <div class="admin-module-list-header">
                 <p class="admin-module-intro">Combina productos de diferentes categorías y prepara una sola cotización.</p>
-                <a class="button" href="mixed_quote_form.php">ï¼‹ Nueva cotización mixta</a>
+                <a class="button" href="mixed_quote_form.php">+ Nueva cotización mixta</a>
             </div>
             <?php if ($mixedQuotes): ?>
                 <div class="table-wrap">
@@ -148,12 +200,13 @@ include __DIR__ . '/../includes/header.php';
                         <thead><tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Ãšltima actualización</th><th>Acciones</th></tr></thead>
                         <tbody>
                             <?php foreach ($mixedQuotes as $mixedQuote): ?>
+                                <?php $mixedWhatsappUrl = mixed_client_whatsapp_url((string)($mixedQuote['client_phone'] ?? ''), (int)$mixedQuote['id']); ?>
                                 <tr>
                                     <td><?= e($mixedQuote['client_name']) ?><small><?= e($mixedQuote['client_phone']) ?></small></td>
                                     <td><?= (int)$mixedQuote['item_count'] ?> productos</td>
                                     <td><?= number_format((float)$mixedQuote['total'], 2, ',', '.') ?> Bs</td>
                                     <td><?= e(date('d/m/Y H:i', strtotime((string)$mixedQuote['updated_at']))) ?></td>
-                                    <td class="actions"><a href="mixed_quote_form.php?id=<?= (int)$mixedQuote['id'] ?>">Editar</a></td>
+                                    <td class="actions mixed-quote-admin-actions"><a href="mixed_quote_form.php?id=<?= (int)$mixedQuote['id'] ?>">Editar</a><?php if ($mixedWhatsappUrl): ?><a class="button catalog-send-client-button" href="<?= e($mixedWhatsappUrl) ?>" target="_blank" rel="noopener noreferrer">Enviar al cliente</a><?php else: ?><button class="button catalog-send-client-button" type="button" disabled title="Edita la cotización y agrega un celular válido.">Enviar al cliente</button><?php endif; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -186,7 +239,12 @@ include __DIR__ . '/../includes/header.php';
                                     <td><a class="completed-portfolio-link" href="<?= e($completedQuote['portfolio_url']) ?>" target="_blank" rel="noopener">Ver portafolio ↗</a></td>
                                     <td><?= e(date('d/m/Y H:i', strtotime((string)$completedQuote['created_at']))) ?></td>
                                     <td>
-                                        <span>Conservar registro</span>
+                                        <form method="post" action="completed_quote_delete.php" onsubmit="return confirm('¿Eliminar los datos de este cliente y quitar su cotización de esta lista?')">
+                                            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="type" value="<?= e($completedQuote['type']) ?>">
+                                            <input type="hidden" name="id" value="<?= (int)$completedQuote['id'] ?>">
+                                            <button class="button secondary completed-quote-delete" type="submit">Eliminar</button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

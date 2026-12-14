@@ -108,8 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('success', 'Dirección, condiciones y enlaces sociales guardados.');
         } elseif ($action === 'save_service_order') {
             $returnPanel = 'services-order';
+            $categoryOrders = is_array($_POST['category_order'] ?? null) ? $_POST['category_order'] : [];
             $orders = is_array($_POST['service_order'] ?? null) ? $_POST['service_order'] : [];
             $serviceCategories = is_array($_POST['service_category'] ?? null) ? $_POST['service_category'] : [];
+            $saveCategoryOrder = db()->prepare('UPDATE categories SET sort_order=?,display_row=?,display_column=? WHERE id=?');
+            foreach ($categoryOrders as $categoryId => $position) {
+                $categoryId = (int)$categoryId;
+                $position = max(1, min(9999, (int)$position));
+                $saveCategoryOrder->execute([$position, (int)ceil($position / 3), (($position - 1) % 3) + 1, $categoryId]);
+            }
             $saveInCategory = db()->prepare('UPDATE projects SET sort_order=? WHERE id=? AND category_id=?');
             $saveUncategorized = db()->prepare('UPDATE projects SET sort_order=? WHERE id=? AND category_id IS NULL');
             foreach ($orders as $projectId => $position) {
@@ -119,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($categoryId > 0) $saveInCategory->execute([$position, $projectId, $categoryId]);
                 else $saveUncategorized->execute([$position, $projectId]);
             }
-            flash('success', 'Orden de servicios actualizado.');
+            flash('success', 'Orden de categorías y muebles actualizado.');
         } elseif ($action === 'delete_category') {
             $returnPanel = 'categories';
             $categoryId = max(0, (int)($_POST['category_id'] ?? 0));
@@ -226,20 +233,24 @@ include __DIR__ . '/../includes/header.php';
         </section><?php endif; ?>
         <?php if ($selectedPanel === 'services-order'): ?><section class="service-settings-card" id="services-order">
             <h2>Editar servicios y su orden</h2>
-            <p>En cada categoría, arrastra los seis puntos para ordenar los muebles. Usa <strong>Agregar mueble</strong> para crear uno dentro de esa categoría.</p>
+            <p>Arrastra las categor&#xED;as con sus seis puntos. Abre una con la flecha para ordenar sus muebles.</p>
             <?php if ($categories || $uncategorizedServices): ?><form method="post" id="serviceOrderForm"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_service_order"><input type="hidden" name="focus_category_id" value="<?= $focusCategoryId ?>">
-                <?php foreach ($servicesByCategory as $categoryId => $group): $category = $group['category']; ?><section class="service-category-order-group" id="service-category-<?= (int)$categoryId ?>"><header><div><p class="eyebrow">CATEGORÍA</p><h3><?= e($category['name']) ?></h3></div><a class="button secondary" href="project_form.php?return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">＋ Agregar mueble</a></header>
+                <div class="service-category-order-list" data-category-list>
+                <?php foreach ($servicesByCategory as $categoryId => $group): $category = $group['category']; $categoryExpanded = $focusCategoryId === (int)$categoryId; ?><section class="service-category-order-group service-category-order-item" id="service-category-<?= (int)$categoryId ?>" data-category-item>
+                    <header><span class="service-category-drag-handle" draggable="true" data-category-drag-handle aria-label="Arrastrar categor&#xED;a" title="Arrastrar para reordenar">&#x283F;</span><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="<?= $categoryExpanded ? 'true' : 'false' ?>" aria-controls="category-content-<?= (int)$categoryId ?>"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong><?= e($category['name']) ?></strong><small><?= count($group['services']) ?> muebles</small></span></button><a class="button secondary" href="project_form.php?return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">+ Agregar mueble</a><input type="hidden" name="category_order[<?= (int)$categoryId ?>]" value="<?= (int)$category['sort_order'] ?>"></header>
+                    <div class="service-category-order-content" id="category-content-<?= (int)$categoryId ?>" data-category-content <?= $categoryExpanded ? '' : 'hidden' ?>>
                     <?php if ($group['services']): ?><div class="service-sort-list" data-service-list>
-                        <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" draggable="true" data-service-item><span class="service-drag-handle" aria-label="Arrastrar mueble" title="Arrastrar para reordenar">⠿</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>
-                    </div><?php else: ?><p class="service-category-empty">Aún no hay muebles en esta categoría.</p><?php endif; ?>
+                        <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" draggable="true" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>
+                    </div><?php else: ?><p class="service-category-empty">A&#xFA;n no hay muebles en esta categor&#xED;a.</p><?php endif; ?>
+                    </div>
                 </section><?php endforeach; ?>
-                <?php if ($uncategorizedServices): ?><section class="service-category-order-group"><header><div><p class="eyebrow">CATEGORÍA</p><h3>Sin categoría</h3></div></header><div class="service-sort-list" data-service-list>
-                    <?php foreach ($uncategorizedServices as $index => $service): ?><article class="service-sort-item" draggable="true" data-service-item><span class="service-drag-handle" aria-label="Arrastrar mueble" title="Arrastrar para reordenar">⠿</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="0"></article><?php endforeach; ?>
-                </div></section><?php endif; ?>
+                </div>
+                <?php if ($uncategorizedServices): ?><section class="service-category-order-group"><header><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="false" aria-controls="category-content-uncategorized"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong>Sin categor&#xED;a</strong><small><?= count($uncategorizedServices) ?> muebles</small></span></button></header><div class="service-category-order-content" id="category-content-uncategorized" data-category-content hidden><div class="service-sort-list" data-service-list>
+                    <?php foreach ($uncategorizedServices as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" draggable="true" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="0"></article><?php endforeach; ?>
+                </div></div></section><?php endif; ?>
                 <button class="button" type="submit">Guardar orden</button>
-            </form><?php foreach ($services as $service): ?><form id="delete-service-<?= (int)$service['id'] ?>" class="hidden" method="post" action="project_delete.php?return_to=service-settings&amp;categoria_id=<?= (int)($service['category_id'] ?? 0) ?>" onsubmit="return confirm('¿Eliminar <?= e($service['title']) ?>?')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$service['id'] ?>"></form><?php endforeach; ?><?php else: ?><p>Aún no hay categorías. <a href="service_settings.php?panel=categories">Agrega una categoría</a> y luego podrás añadirle muebles.</p><?php endif; ?>
-        </section><?php endif; ?>
-    </main>
+            </form><?php foreach ($services as $service): ?><form id="delete-service-<?= (int)$service['id'] ?>" class="hidden" method="post" action="project_delete.php?return_to=service-settings&amp;categoria_id=<?= (int)($service['category_id'] ?? 0) ?>" onsubmit="return confirm('Eliminar <?= e($service['title']) ?>?')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$service['id'] ?>"></form><?php endforeach; ?><?php else: ?><p>A&#xFA;n no hay categor&#xED;as. <a href="service_settings.php?panel=categories">Agrega una categor&#xED;a</a> y luego podr&#xE1;s a&#xntilde;adirle muebles.</p><?php endif; ?>
+        </section><?php endif; ?>    </main>
 </div>
 <script>
 document.querySelectorAll('[data-category-delete]').forEach(button => button.addEventListener('click', () => {
@@ -250,7 +261,57 @@ document.querySelectorAll('[data-service-delete]').forEach(button => button.addE
     const form = document.querySelector(`#delete-service-${button.dataset.serviceDelete}`);
     if (form) form.requestSubmit();
 }));
+document.querySelectorAll('[data-category-toggle]').forEach(button => button.addEventListener('click', () => {
+    const content = document.getElementById(button.getAttribute('aria-controls'));
+    if (!content) return;
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    content.hidden = expanded;
+}));
 const serviceOrderForm = document.querySelector('#serviceOrderForm');
+const categoryList = document.querySelector('[data-category-list]');
+if (categoryList) {
+    let draggedCategory = null;
+    let originalCategoryOrder = [];
+    const categoryItems = () => Array.from(categoryList.querySelectorAll('[data-category-item]'));
+    const updateCategoryPositions = () => categoryItems().forEach((item, index) => {
+        const order = item.querySelector('input[name^="category_order"]');
+        if (order) order.value = String(index + 1);
+    });
+    categoryItems().forEach(item => {
+        item.addEventListener('dragstart', event => {
+            if (!event.target.closest('[data-category-drag-handle]')) { event.preventDefault(); return; }
+            draggedCategory = item;
+            originalCategoryOrder = categoryItems().map(row => row.querySelector('input[name^="category_order"]')?.name ?? '');
+            item.classList.add('is-dragging');
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', item.id);
+        });
+        item.addEventListener('dragover', event => {
+            event.preventDefault();
+            if (!draggedCategory || draggedCategory === item) return;
+            const bounds = item.getBoundingClientRect();
+            const insertAfter = event.clientY > bounds.top + bounds.height / 2;
+            categoryItems().forEach(row => row.classList.remove('drop-before'));
+            item.classList.toggle('drop-before', !insertAfter);
+            categoryList.insertBefore(draggedCategory, insertAfter ? item.nextSibling : item);
+        });
+        item.addEventListener('dragend', () => {
+            item.classList.remove('is-dragging');
+            categoryItems().forEach(row => row.classList.remove('drop-before'));
+            const nextCategoryOrder = categoryItems().map(row => row.querySelector('input[name^="category_order"]')?.name ?? '');
+            const changed = originalCategoryOrder.join('|') !== nextCategoryOrder.join('|');
+            const categoryId = Number(draggedCategory?.id.replace('service-category-', '') || 0);
+            draggedCategory = null;
+            updateCategoryPositions();
+            if (changed) {
+                const focusInput = serviceOrderForm?.querySelector('[name="focus_category_id"]');
+                if (focusInput) focusInput.value = String(categoryId);
+                window.setTimeout(() => serviceOrderForm?.requestSubmit(), 0);
+            }
+        });
+    });
+}
 const serviceLists = Array.from(document.querySelectorAll('[data-service-list]'));
 const updateServicePositions = list => list.querySelectorAll('[data-service-item]').forEach((item, index) => {
     const order = item.querySelector('input[name^="service_order"]');
@@ -266,6 +327,7 @@ serviceLists.forEach(list => {
             originalServiceOrder = Array.from(list.querySelectorAll('[data-service-item]'), row => row.querySelector('input[name^="service_order"]')?.name ?? '');
             item.classList.add('is-dragging');
             event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', item.querySelector('input[name^="service_order"]')?.name ?? 'service');
         });
         item.addEventListener('dragover', event => {
             event.preventDefault();
