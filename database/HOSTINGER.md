@@ -77,3 +77,11 @@ Si tienes acceso SSH y una base nueva sin usuarios, crea el administrador con `p
 Sube el proyecto a `public_html`, incluyendo `image.php`, `assets/uploads/`, `assets/images/`, `categoria.php`, `detail.php`, `admin/`, `config/` e `includes/`. Conserva `assets/uploads/` mientras haya proyectos con rutas antiguas guardadas en la base.
 
 Al terminar, abre el dominio con HTTPS, comprueba el catálogo y entra al panel administrativo. Si aparece un error de conexión, compara `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASS` con los datos de hPanel.
+
+## Actualizar el respaldo adjunto de Hostinger
+
+El respaldo compartido de `u262272943_portfolio_db` contiene `categories`, `messages`, `projects`, `project_images`, `site_settings` y `users`, pero todavía no contiene `project_proposals`, `mixed_quotes`, `mixed_quote_items`, `mixed_quote_media` ni `mixed_quote_item_proposals`. Tampoco tiene las columnas nuevas de precio, referencia y cliente en `projects`.
+
+Para actualizar ese respaldo sin crear una base adicional, selecciona `u262272943_portfolio_db` en phpMyAdmin e importa una sola vez `hostinger_upgrade_existing_db_mysql.sql`. Este archivo agrega las columnas y tablas faltantes dentro de esa misma base y conserva los registros actuales. No importes además las migraciones individuales que contiene, porque duplicarías columnas. Haz una copia de seguridad antes de importar.
+
+La configuración local `.env` ya apunta a `u262272943_portfolio_db` y al dominio `https://muebles.xn--ludeo-rta.com`. En Hostinger, configura esos mismos `DB_NAME` y `APP_URL` en el `.env` publicado; confirma `DB_HOST`, `DB_USER` y `DB_PASS` en hPanel.
