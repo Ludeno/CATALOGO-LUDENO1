@@ -25,8 +25,9 @@ $mediaQuery = db()->prepare('SELECT * FROM mixed_quote_media WHERE mixed_quote_i
 $mediaQuery->execute([$id]);
 $media = $mediaQuery->fetchAll();
 $previewImagePath = (string)($items[0]['proposals'][0]['image_url'] ?? $items[0]['cover_image_url'] ?? $items[0]['project_image'] ?? $media[0]['image_url'] ?? '');
-$ogTitle = 'Propuesta personalizada para ' . (string)$quote['client_name'] . ' · Lúdeno';
-$ogDescription = trim((string)($quote['notes'] ?? '')) ?: 'Conoce la propuesta personalizada preparada por Lúdeno.';
+$ogProductName = trim((string)($items[0]['product_name'] ?? 'propuesta personalizada'));
+$ogTitle = 'Lúdeno | ' . $ogProductName . ' · Diseño a medida';
+$ogDescription = 'Propuesta personalizada de ' . $ogProductName . ', diseñada por Lúdeno. Conoce el diseño, sus opciones y precio.';
 $ogUrl = public_url($_SERVER['REQUEST_URI'] ?? '/');
 if ($previewImagePath !== '') $ogImage = public_image_url($previewImagePath);
 $settings = ludeno_site_settings();

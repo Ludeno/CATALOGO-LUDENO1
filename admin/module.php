@@ -16,7 +16,7 @@ function catalog_client_whatsapp_url(string $phone, string $projectTitle, int $p
         $siteRoot = rtrim((string)public_url(''), '/');
         $siteRoot = preg_replace('~/admin$~i', '', $siteRoot) ?? $siteRoot;
     }
-    $proposalUrl = rtrim($siteRoot, '/') . '/detail.php?id=' . $projectId . '#proposalIntro';
+    $proposalUrl = rtrim($siteRoot, '/') . '/p/' . $projectId . '#proposalIntro';
     $message = 'La propuesta de ' . $projectTitle . ' · Lúdeno: ' . $proposalUrl;
     return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
 }
@@ -28,7 +28,7 @@ function mixed_quote_public_token(int $quoteId): string
     $token = (string)$query->fetchColumn();
     if ($token !== '') return $token;
 
-    $token = bin2hex(random_bytes(32));
+    $token = bin2hex(random_bytes(16));
     $save = db()->prepare("UPDATE mixed_quotes SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = '')");
     $save->execute([$token, $quoteId]);
     $query->execute([$quoteId]);
@@ -46,8 +46,13 @@ function mixed_client_whatsapp_url(string $phone, int $quoteId): ?string
     $token = mixed_quote_public_token($quoteId);
     if ($token === '') return null;
     $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
-    $proposalUrl = rtrim($siteRoot, '/') . '/admin/mixed_quote_view.php?id=' . $quoteId . '&token=' . rawurlencode($token);
-    $message = 'Tu propuesta personalizada de Lúdeno: ' . $proposalUrl;
+    $proposalUrl = rtrim($siteRoot, '/') . '/q/' . $quoteId . '/' . rawurlencode($token);
+    $items = db()->prepare('SELECT product_name FROM mixed_quote_items WHERE mixed_quote_id = ? ORDER BY sort_order, id');
+    $items->execute([$quoteId]);
+    $productNames = array_values(array_filter(array_map('trim', $items->fetchAll(PDO::FETCH_COLUMN))));
+    $proposalName = $productNames[0] ?? 'diseño personalizado';
+    if (count($productNames) > 1) $proposalName .= ' y otros muebles';
+    $message = 'La propuesta de ' . $proposalName . ' · Lúdeno: ' . $proposalUrl;
     return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
 }
 
