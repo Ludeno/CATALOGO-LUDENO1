@@ -31,7 +31,7 @@ $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.css') ?>">
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.') ?>">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css') ?>">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>">
 <?php

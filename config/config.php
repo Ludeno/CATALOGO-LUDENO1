@@ -43,6 +43,7 @@ function public_url(string $path = ''): string
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         if (!preg_match('/^[a-z0-9.:[\]-]+$/i', $host)) $host = 'localhost';
         $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $scriptDirectory = preg_replace('~/admin$~i', '', $scriptDirectory) ?? $scriptDirectory;
         $mount = trim($scriptDirectory, '/.');
         $base = $scheme . '://' . $host . ($mount !== '' ? '/' . $mount : '');
     }

@@ -37,4 +37,10 @@ $title = 'Acceso administrador';
 $base = '../';
 include __DIR__ . '/../includes/header.php';
 ?>
-<main class="auth-page"><div class="auth-box"><a class="brand" href="../index.php">L<span>ú</span>deno<span class="dot">.</span></a><p class="eyebrow">PANEL ADMINISTRATIVO</p><h1>Bienvenido de nuevo.</h1><?php if ($error): ?><div class="flash error"><?= e($error) ?></div><?php endif; ?><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><label>Usuario<input name="username" required autofocus></label><label>Contraseña<input type="password" name="password" required></label><button class="button" type="submit">Entrar ↗</button></form></div></main><?php include __DIR__ . '/../includes/footer.php'; ?>
+<main class="auth-page"><div class="auth-box">
+    <a class="brand" href="../index.php">L<span>ú</span>deno<span class="dot">.</span></a>
+    <p class="eyebrow">PANEL ADMINISTRATIVO</p>
+    <h1>Bienvenido de nuevo.</h1><?php if ($error): ?><div class="flash error"><?= e($error) ?></div>
+        <?php endif; ?><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><label>Usuario<input name="username" required autofocus></label>
+        <label>Contraseña<input type="password" name="password" required>
+</label><button class="button" type="submit">Entrar ↗</button></form></div></main><?php include __DIR__ . '/../includes/footer.php'; ?>

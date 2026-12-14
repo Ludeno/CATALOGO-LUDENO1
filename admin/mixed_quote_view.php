@@ -58,10 +58,11 @@ $socialLinks = array_filter([
     'TikTok' => ['class' => 'tiktok', 'icon' => '♪', 'url' => $settings['tiktok_url']],
     'Instagram' => ['class' => 'instagram', 'icon' => '◎', 'url' => $settings['instagram_url']],
     'YouTube' => ['class' => 'youtube', 'icon' => '▶', 'url' => $settings['youtube_url']],
-    'Página web' => ['class' => 'web', 'icon' => '⌂', 'url' => $settings['website_url'] ?: '../index.php'],
+    'Página web' => ['class' => 'web', 'icon' => '⌂', 'url' => $settings['website_url'] ?: public_url('index.php')],
 ], static fn($social) => trim((string)$social['url']) !== '');
 $title = 'Portafolio de cotización mixta';
-$base = '../';
+$siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
+$base = rtrim($siteRoot, '/') . '/';
 $activeAdminMenu = 'completed-quotes';
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -81,10 +82,10 @@ include __DIR__ . '/../includes/header.php';
                 <div class="mixed-item-carousel" data-mixed-item-carousel>
                 <div class="mixed-quote-view-grid" data-mixed-item-track>
                     <?php foreach ($items as $itemIndex => $item): ?>
-                        <?php $image = (string)($item['cover_image_url'] ?? $item['project_image'] ?? ''); $imageSrc = $image !== '' ? ((str_starts_with($image, 'assets/') || str_starts_with($image, 'image.php?')) ? '../' . $image : $image) : ''; $subtotal = (float)$item['unit_price']; ?>
+                        <?php $image = (string)($item['cover_image_url'] ?? $item['project_image'] ?? ''); $imageSrc = $image !== '' ? public_image_url($image) : ''; $subtotal = (float)$item['unit_price']; ?>
                         <article class="mixed-quote-view-item" data-mixed-item-slide data-item-title="<?= e($item['product_name']) ?>" <?= $itemIndex > 0 ? 'hidden' : '' ?>>
                             <?php if (!empty($item['proposals'])): ?><div class="mixed-proposal-carousel" data-proposal-carousel>
-                                <div class="mixed-carousel-slides"><?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = str_starts_with((string)$proposal['image_url'], 'assets/') || str_starts_with((string)$proposal['image_url'], 'image.php?') ? '../' . $proposal['image_url'] : $proposal['image_url']; ?><figure class="mixed-carousel-slide" data-slide <?= $proposalIndex > 0 ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>Propuesta <?= sprintf('%02d', $proposalIndex + 1) ?></span><strong><?= $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar' ?></strong></figcaption></figure><?php endforeach; ?></div>
+                                <div class="mixed-carousel-slides"><?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = public_image_url((string)$proposal['image_url']); ?><figure class="mixed-carousel-slide" data-slide <?= $proposalIndex > 0 ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>Propuesta <?= sprintf('%02d', $proposalIndex + 1) ?></span><strong><?= $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar' ?></strong></figcaption></figure><?php endforeach; ?></div>
                                 <?php if (count($item['proposals']) > 1): ?><button class="mixed-carousel-arrow mixed-carousel-prev" type="button" data-carousel-prev aria-label="Propuesta anterior">‹</button><button class="mixed-carousel-arrow mixed-carousel-next" type="button" data-carousel-next aria-label="Siguiente propuesta">›</button><div class="mixed-carousel-dots" aria-label="Elegir propuesta"><?php foreach ($item['proposals'] as $proposalIndex => $_proposal): ?><button type="button" data-carousel-dot="<?= $proposalIndex ?>" aria-label="Ver propuesta <?= $proposalIndex + 1 ?>" class="<?= $proposalIndex === 0 ? 'active' : '' ?>"></button><?php endforeach; ?></div><?php endif; ?>
                             </div><?php elseif ($imageSrc !== ''): ?><div class="mixed-quote-view-image"><img src="<?= e($imageSrc) ?>" alt="<?= e($item['product_name']) ?>"></div><?php else: ?><div class="mixed-quote-view-image mixed-quote-view-placeholder" aria-hidden="true">LÚDENO</div><?php endif; ?>
                             <div class="mixed-quote-view-copy">
@@ -102,7 +103,7 @@ include __DIR__ . '/../includes/header.php';
             <?php if ($media): ?>
                 <section class="mixed-quote-media-section"><h2>Imágenes y propuestas</h2><div class="mixed-quote-media-list">
                     <?php foreach ($media as $attachment): ?>
-                        <?php $src = str_starts_with((string)$attachment['image_url'], 'assets/') || str_starts_with((string)$attachment['image_url'], 'image.php?') ? '../' . $attachment['image_url'] : $attachment['image_url']; ?>
+                        <?php $src = public_image_url((string)$attachment['image_url']); ?>
                         <article class="mixed-quote-media-row"><strong><?= $attachment['kind'] === 'proposal' ? 'Propuesta' : 'Imagen de referencia' ?></strong><img class="mixed-media-preview" src="<?= e($src) ?>" alt="<?= $attachment['kind'] === 'proposal' ? 'Propuesta adjunta' : 'Imagen adjunta' ?>"><?php if ($attachment['kind'] === 'proposal'): ?><span><?= $attachment['price'] !== null ? number_format((float)$attachment['price'], 2, ',', '.') . ' Bs' : 'Consultar' ?></span><?php endif; ?></article>
                     <?php endforeach; ?>
                 </div></section>
