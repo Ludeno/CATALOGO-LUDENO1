@@ -69,15 +69,6 @@ $ogUrl = public_url($_SERVER['REQUEST_URI'] ?? '/');
 if ($previewImagePath !== '') $ogImage = public_image_url($previewImagePath);
 $settings = ludeno_site_settings();
 $directionsUrl = ludeno_business_directions_url((string)$settings['business_address']);
-$socialLinks = array_filter([
-    'WhatsApp' => ['class' => 'whatsapp', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre mi cotización.')],
-    'Facebook' => ['class' => 'facebook', 'url' => $settings['facebook_url']],
-    'TikTok' => ['class' => 'tiktok', 'url' => $settings['tiktok_url']],
-    'Instagram' => ['class' => 'instagram', 'url' => $settings['instagram_url']],
-    'YouTube' => ['class' => 'youtube', 'url' => $settings['youtube_url']],
-    'Cómo llegar' => ['class' => 'directions', 'url' => $directionsUrl],
-    'Página web' => ['class' => 'web', 'url' => $settings['website_url'] ?: public_url('index.php')],
-], static fn($social) => trim((string)$social['url']) !== '');
 $title = 'Portafolio de cotización mixta';
 $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
 $base = rtrim($siteRoot, '/') . '/';
@@ -127,8 +118,6 @@ include __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                 </div></section>
             <?php endif; ?>
-            <?php if (trim((string)$quote['notes']) !== ''): ?><section class="mixed-quote-notes"><h2>Referencia</h2><p><?= nl2br(e($quote['notes'])) ?></p></section><?php endif; ?>
-            <?php if ($socialLinks): ?><nav class="quote-social-links mixed-quote-social-links" aria-label="Accesos directos a las redes y página web de Lúdeno"><?php foreach ($socialLinks as $network => $social): ?><a class="quote-social-item quote-social-<?= e($social['class']) ?>" href="<?= e($social['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir <?= e($network) ?> de Lúdeno" title="<?= e($network) ?>"><span class="quote-social-icon"><?= ludeno_social_icon_svg($social['class']) ?></span></a><?php endforeach; ?></nav><?php endif; ?>
             <?php if (trim((string)$settings['business_address']) !== '' || trim((string)$settings['business_contract']) !== ''): ?><details class="quote-business-conditions"><summary>Dirección y condiciones del servicio</summary><?php if (trim((string)$settings['business_address']) !== ''): ?><p><strong>Dirección:</strong> <?php if (filter_var($settings['business_address'], FILTER_VALIDATE_URL)): ?><a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Abrir ubicación</a><?php else: ?><?= e($settings['business_address']) ?> · <a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Cómo llegar</a><?php endif; ?></p><?php endif; ?><?php if (trim((string)$settings['business_contract']) !== ''): ?><p><?= nl2br(e($settings['business_contract'])) ?></p><?php endif; ?></details><?php endif; ?>
         </section>
     </main>
