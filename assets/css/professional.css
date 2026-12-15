@@ -2241,6 +2241,7 @@ tbody tr:hover {
 .mixed-service-cover img { width: min(100%, 420px); max-height: 260px; object-fit: contain; border-radius: 10px; background: #f4f0e7; }
 .mixed-service-cover img[hidden], .mixed-proposal-preview[hidden] { display: none; }
 .mixed-service-cover small { color: #68757e; font-weight: 400; }
+.mixed-service-cover .mixed-cover-status { color: #176047; font-weight: 700; }
 .mixed-image-adjust[hidden] { display: none; }
 .mixed-crop-presets { display: flex; flex-wrap: wrap; gap: .5rem; }
 .mixed-crop-presets .button { padding: .5rem .75rem; }
