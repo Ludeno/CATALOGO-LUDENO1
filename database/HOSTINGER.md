@@ -1,6 +1,6 @@
 # Preparar la base de datos en Hostinger
 
-**Toda la aplicación usa una única base de datos y una única conexión (`DB_NAME` en `.env`).** Catálogo, usuarios, mensajes, imágenes, cotizaciones de catálogo y cotizaciones mixtas son tablas dentro de esa misma base. Los archivos `migrate_*.sql` solo agregan tablas o columnas; no crean bases de datos nuevas. Al importarlos, selecciona siempre la misma base en phpMyAdmin.
+**Toda la aplicación usa una única base de datos y una única conexión (`DB_NAME` en `.env`).** Catálogo, usuarios, mensajes, imágenes y cotizaciones son tablas dentro de esa misma base. Para actualizar una instalación MySQL existente, usa el archivo consolidado `hostinger_upgrade_existing_db_mysql.sql`; ya no se necesitan los antiguos archivos MySQL `migrate_*.sql`.
 
 ## 1. Usar una sola base de datos
 
@@ -34,31 +34,13 @@ LUDENO_YOUTUBE_URL=
 
 No subas este `.env` a Git. El archivo `.htaccess` del proyecto bloquea su lectura desde el navegador.
 
-## 3.1 Actualizar precios y referencia de cada cotización
+## 3.1 Actualizar una base MySQL existente
 
-Si la base ya contiene proyectos, importa una sola vez `migrate_quote_details_mysql.sql` desde phpMyAdmin. Agrega los precios de Propuesta 01 y 02 y la referencia breve; el precio anterior se copia como valor inicial en ambas propuestas. El estado actual queda sin precio. No vuelvas a ejecutar la migración después de agregar las columnas.
+Selecciona en phpMyAdmin la misma base que usa `.env` y ejecuta una sola vez `hostinger_upgrade_existing_db_mysql.sql`. Este archivo reúne los cambios de catálogo, cotizaciones mixtas, orden de categorías y servicios, ajustes visuales, enlaces públicos e imágenes. Conserva los registros existentes y no crea otra base de datos.
 
-Al abrir la propuesta en el panel, puedes cambiar esos montos por separado. La referencia admite hasta 160 caracteres y aparece en la cotización en un máximo de dos líneas.
+No ejecutes este archivo sobre una base vacía: importa allí el esquema de instalación correspondiente. Tampoco lo vuelvas a ejecutar después de completar la actualización; haz una copia de seguridad antes de aplicarlo.
 
-## 3.2 Cotizaciones de catálogo con varias propuestas
-
-Importa una sola vez `migrate_catalog_quote_proposals_mysql.sql` en esa misma base configurada en `.env`. La migración crea la tabla `project_proposals` dentro de la base general y conserva las propuestas que ya estaban guardadas. No requiere una segunda base de datos. Después, en **Cotizaciones de catálogo**, elige Cocinas o Salas para crear y editar proyectos con dos o más propuestas, sus imágenes, precios y orden.
-
-## 3.3 Cotizaciones mixtas
-
-Importa una sola vez `migrate_mixed_quotes_mysql.sql` en la misma base general. Crea las tablas para cotizaciones mixtas y sus servicios; no se configura otra base. En el módulo **Cotizaciones de catálogo mixtas**, usa **Nueva cotización mixta** y **Agregar otro servicio** para reunir varios muebles.
-
-## 3.4 Datos de clientes e imágenes de cotización
-
-Después de las migraciones 3.1 y 3.3, importa una sola vez `migrate_quote_clients_and_mixed_media_mysql.sql` en la misma base. Agrega nombre y celular a las cotizaciones de catálogo y una tabla para guardar imágenes y propuestas adjuntas a una cotización mixta.
-
-## 3.6 Imágenes y propuestas por servicio mixto
-
-Después de 3.3 y 3.4, importa una sola vez `migrate_mixed_quote_service_proposals_mysql.sql` en la misma base. Agrega referencia y portada a cada servicio, más una tabla para sus propuestas e imágenes con precios. Las cotizaciones mixtas nuevas ya guardan cada servicio de forma independiente; el campo antiguo de cantidad queda en la tabla por compatibilidad, pero ya no aparece en el formulario.
-
-## 3.5 Ajustes de servicios e identidad del sitio
-
-Importa una sola vez `migrate_site_service_settings_mysql.sql` en la misma base general. Guarda la gama de colores, el logo, la dirección, condiciones y enlaces sociales. También agrega posición de fila y columna para categorías y orden configurable para servicios.
+Para PostgreSQL se conservan los archivos de migración individuales terminados en `_postgresql.sql`.
 
 ## 4. Persistencia de imágenes nuevas
 
@@ -82,6 +64,6 @@ Al terminar, abre el dominio con HTTPS, comprueba el catálogo y entra al panel 
 
 El respaldo compartido de `u262272943_portfolio_db` contiene `categories`, `messages`, `projects`, `project_images`, `site_settings` y `users`, pero todavía no contiene `project_proposals`, `mixed_quotes`, `mixed_quote_items`, `mixed_quote_media` ni `mixed_quote_item_proposals`. Tampoco tiene las columnas nuevas de precio, referencia y cliente en `projects`.
 
-Para actualizar ese respaldo sin crear una base adicional, selecciona `u262272943_portfolio_db` en phpMyAdmin e importa una sola vez `hostinger_upgrade_existing_db_mysql.sql`. Este archivo agrega las columnas y tablas faltantes dentro de esa misma base y conserva los registros actuales. No importes además las migraciones individuales que contiene, porque duplicarías columnas. Haz una copia de seguridad antes de importar.
+Para actualizar ese respaldo sin crear una base adicional, selecciona `u262272943_portfolio_db` en phpMyAdmin e importa una sola vez `hostinger_upgrade_existing_db_mysql.sql`. Este archivo agrega las columnas y tablas faltantes dentro de esa misma base y conserva los registros actuales. No combines esta actualización con archivos MySQL antiguos de migración, porque podrías duplicar columnas. Haz una copia de seguridad antes de importar.
 
 La configuración local `.env` ya apunta a `u262272943_portfolio_db` y al dominio `https://muebles.xn--ludeo-rta.com`. En Hostinger, configura esos mismos `DB_NAME` y `APP_URL` en el `.env` publicado; confirma `DB_HOST`, `DB_USER` y `DB_PASS` en hPanel.

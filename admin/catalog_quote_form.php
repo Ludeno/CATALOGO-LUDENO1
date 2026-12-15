@@ -147,12 +147,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $proposalRows[] = ['url' => $url, 'price' => $rawPrice === '' ? null : (float)$rawPrice];
         }
         if (count($proposalRows) < 1) throw new RuntimeException('Sube al menos la foto de una propuesta.');
-        if (($_FILES['cover_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            $coverUrl = (string)($project['image_url'] ?? '');
-        } else {
+        if (($_FILES['cover_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $coverUrl = save_catalog_quote_image($_FILES['cover_file']);
+        } elseif (!empty($_POST['remove_cover'])) {
+            $coverUrl = '';
+        } else {
+            $coverUrl = (string)($project['image_url'] ?? '');
         }
-        if ($coverUrl === '') throw new RuntimeException('Sube una imagen de portada del proyecto.');
 
         $slugBase = catalog_quote_slug($titleValue);
         $slug = $slugBase;
@@ -233,9 +234,10 @@ include __DIR__ . '/../includes/header.php';
             </label>
             <div class="catalog-quote-image-editor-grid">
             <section class="catalog-quote-cover catalog-quote-image-card">
-                <h2>Imagen de portada</h2>
-                <p>Foto principal que identifica el proyecto. Medida general recomendada para todas las fotos: 1600 × 1200 px.</p>
-                <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/gif" <?= empty($project['image_url']) ? 'required' : '' ?>>
+                <h2>Estado actual (opcional)</h2>
+                <p>Agrega una foto del espacio actual si la tienes. Si no, el cliente verá directamente las propuestas. Medida recomendada: 1600 × 1200 px.</p>
+                <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                <?php if (!empty($project['image_url'])): ?><label class="catalog-remove-cover"><input type="checkbox" name="remove_cover" value="1"> Quitar foto de estado actual</label><?php endif; ?>
                 <button class="catalog-image-adjust" type="button" data-adjust-image="cover_file" <?= empty($project['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño de imagen</button>
                 <?php if (!empty($project['image_url'])): ?><img class="catalog-quote-preview" src="<?= e(str_starts_with((string)$project['image_url'], 'image.php?') || str_starts_with((string)$project['image_url'], 'assets/') ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Portada actual"><?php else: ?><img class="catalog-quote-preview" alt="Vista previa de portada" hidden><?php endif; ?>
             </section>
@@ -277,11 +279,13 @@ include __DIR__ . '/../includes/header.php';
 <dialog class="catalog-image-crop-dialog" id="catalogImageCropDialog" aria-labelledby="catalogImageCropTitle">
     <div class="catalog-quote-preview-toolbar"><strong id="catalogImageCropTitle">Ajustar imagen</strong><button type="button" id="closeCatalogCrop" aria-label="Cerrar editor">×</button></div>
     <div class="catalog-image-crop-content">
-        <p>La foto completa queda dentro del tamaño final. Arrastra sus lados o esquinas para estirarla y acomodarla sin cortar partes.</p>
+        <p>Elige conservar la foto completa o recortarla. En modo recorte puedes arrastrarla y acercarla para elegir qué parte mostrar.</p>
+        <div class="catalog-image-mode-switch" role="group" aria-label="Modo de ajuste de imagen"><button type="button" data-image-mode="fit" aria-pressed="true">Foto completa</button><button type="button" data-image-mode="crop" aria-pressed="false">Recortar imagen</button></div>
         <div class="catalog-image-size-controls">
             <label>Ancho general (px)<input type="number" id="cropOutputWidth" min="100" max="4000" value="1600"></label>
             <label>Alto general (px)<input type="number" id="cropOutputHeight" min="100" max="4000" value="1200"></label>
         </div>
+        <label class="catalog-image-zoom" id="catalogImageZoomControl" hidden>Acercar imagen<input type="range" id="catalogImageZoom" min="1" max="3" value="1" step="0.01"></label>
         <div class="mixed-crop-stage catalog-crop-stage" data-image-size-stage><canvas id="catalogCropCanvas" aria-label="Ajusta la foto completa estirando sus lados o esquinas"></canvas><div class="image-size-box" data-image-size-box><span data-image-size-handle="n"></span><span data-image-size-handle="ne"></span><span data-image-size-handle="e"></span><span data-image-size-handle="se"></span><span data-image-size-handle="s"></span><span data-image-size-handle="sw"></span><span data-image-size-handle="w"></span><span data-image-size-handle="nw"></span></div></div>
         <div class="catalog-image-crop-actions"><button class="button" id="saveCatalogCrop" type="button">Usar esta imagen</button></div>
     </div>
@@ -334,11 +338,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const cropContext = cropCanvas.getContext('2d');
     const cropWidth = document.querySelector('#cropOutputWidth');
     const cropHeight = document.querySelector('#cropOutputHeight');
+    const cropZoom = document.querySelector('#catalogImageZoom');
+    const cropZoomControl = document.querySelector('#catalogImageZoomControl');
+    const cropModeButtons = [...cropDialog.querySelectorAll('[data-image-mode]')];
     let activeCropInput = null;
     let cropImage = null;
     let cropImageRect = null;
     let cropDrag = null;
     let cropSaved = false;
+    let cropMode = 'fit';
     const cropObjectUrls = new WeakMap();
     const cropUrlFor = file => {
         if (!cropObjectUrls.has(file)) cropObjectUrls.set(file, URL.createObjectURL(file));
@@ -356,7 +364,9 @@ document.addEventListener('DOMContentLoaded', () => {
         cropStage.style.width = `${width * previewScale}px`;
         cropStage.style.height = `${height * previewScale}px`;
         if (!cropImageRect) {
-            const scale = Math.min(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
+            const fitScale = Math.min(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
+            const coverScale = Math.max(width / cropImage.naturalWidth, height / cropImage.naturalHeight);
+            const scale = cropMode === 'crop' ? coverScale * (Number(cropZoom.value) || 1) : fitScale;
             const imageWidth = cropImage.naturalWidth * scale;
             const imageHeight = cropImage.naturalHeight * scale;
             cropImageRect = { x: (width - imageWidth) / 2, y: (height - imageHeight) / 2, width: imageWidth, height: imageHeight };
@@ -366,6 +376,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cropContext.fillRect(0, 0, width, height);
         cropContext.drawImage(cropImage, cropImageRect.x, cropImageRect.y, cropImageRect.width, cropImageRect.height);
         const resizeBox = cropStage.querySelector('[data-image-size-box]');
+        cropStage.classList.toggle('is-cropping', cropMode === 'crop');
+        resizeBox.hidden = cropMode === 'crop';
         resizeBox.style.left = `${cropImageRect.x / width * 100}%`;
         resizeBox.style.top = `${cropImageRect.y / height * 100}%`;
         resizeBox.style.width = `${cropImageRect.width / width * 100}%`;
@@ -374,6 +386,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function openCropEditor(input, fileOrUrl) {
         activeCropInput = input;
         cropSaved = false;
+        cropMode = 'fit';
+        cropZoom.value = '1';
+        cropZoomControl.hidden = true;
+        cropModeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.imageMode === cropMode)));
         cropImageRect = null;
         const image = new Image();
         cropImage = image;
@@ -401,8 +417,24 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dialog?.open) renderPreview();
         }, 'image/jpeg', 0.9);
     });
+    cropModeButtons.forEach(button => button.addEventListener('click', () => {
+        cropMode = button.dataset.imageMode;
+        cropZoom.value = '1';
+        cropZoomControl.hidden = cropMode !== 'crop';
+        cropModeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+        cropImageRect = null;
+        drawCrop();
+    }));
+    cropZoom.addEventListener('input', () => { cropImageRect = null; drawCrop(); });
     [cropWidth, cropHeight].forEach(input => input.addEventListener('input', () => { cropImageRect = null; drawCrop(); }));
     cropStage.addEventListener('pointerdown', event => {
+        if (cropMode === 'crop') {
+            const bounds = cropCanvas.getBoundingClientRect();
+            cropDrag = { edge: 'move', x: event.clientX, y: event.clientY,
+                unitX: cropCanvas.width / bounds.width, unitY: cropCanvas.height / bounds.height, rect: { ...cropImageRect } };
+            cropStage.setPointerCapture(event.pointerId);
+            return;
+        }
         const box = event.target.closest('[data-image-size-box]');
         if (!box) return;
         const handle = event.target.closest('[data-image-size-handle]');
@@ -416,6 +448,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const dx = (event.clientX - cropDrag.x) * cropDrag.unitX;
         const dy = (event.clientY - cropDrag.y) * cropDrag.unitY;
         const start = cropDrag.rect, edge = cropDrag.edge, width = cropCanvas.width, height = cropCanvas.height, min = 20;
+        if (cropMode === 'crop') {
+            cropImageRect = { ...start, x: Math.max(width - start.width, Math.min(0, start.x + dx)), y: Math.max(height - start.height, Math.min(0, start.y + dy)) };
+            drawCrop();
+            return;
+        }
         let left = start.x, right = start.x + start.width, top = start.y, bottom = start.y + start.height;
         if (edge === 'move') {
             cropImageRect = { ...start, x: Math.max(0, Math.min(width - start.width, start.x + dx)), y: Math.max(0, Math.min(height - start.height, start.y + dy)) };
@@ -473,7 +510,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cards.replaceChildren();
         const coverFile = form.querySelector('[name="cover_file"]').files[0];
         const coverExisting = document.querySelector('.catalog-quote-preview');
-        const coverUrl = coverFile ? urlForFile(coverFile) : (coverExisting?.src || '');
+        const removeCover = form.querySelector('[name="remove_cover"]')?.checked;
+        const coverUrl = coverFile ? urlForFile(coverFile) : (removeCover ? '' : (coverExisting?.src || ''));
         if (coverUrl) cards.append(makePreviewCard('PORTADA', coverUrl, ''));
         list.querySelectorAll('.catalog-proposal-row').forEach((row, index) => {
             const file = row.querySelector('[name="proposal_file[]"]').files[0];

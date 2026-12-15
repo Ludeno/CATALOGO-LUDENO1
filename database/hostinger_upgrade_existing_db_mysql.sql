@@ -2,6 +2,27 @@
 -- Selecciona la base u262272943_portfolio_db en phpMyAdmin antes de importar.
 -- Ejecutar una sola vez. No elimina ni reemplaza registros existentes.
 
+-- Ajustes del sitio y orden del catálogo.
+CREATE TABLE IF NOT EXISTS site_settings (
+  setting_key VARCHAR(80) NOT NULL PRIMARY KEY,
+  setting_value TEXT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO site_settings (setting_key, setting_value) VALUES ('color_palette', 'ludeno')
+ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key);
+
+-- Agrega columnas de orden solo cuando todavía no existen.
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE categories ADD COLUMN sort_order INT UNSIGNED NOT NULL DEFAULT 0', 'SELECT 1') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'sort_order');
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE categories ADD COLUMN display_row INT UNSIGNED NOT NULL DEFAULT 0', 'SELECT 1') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'display_row');
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE categories ADD COLUMN display_column INT UNSIGNED NOT NULL DEFAULT 0', 'SELECT 1') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'display_column');
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE projects ADD COLUMN sort_order INT UNSIGNED NOT NULL DEFAULT 0', 'SELECT 1') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'projects' AND COLUMN_NAME = 'sort_order');
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+UPDATE categories SET sort_order = id WHERE sort_order = 0;
+UPDATE projects SET sort_order = id WHERE sort_order = 0;
+
 -- Precios por fotografía y referencia corta para las cotizaciones de catálogo.
 ALTER TABLE projects
   ADD COLUMN price_current DECIMAL(12,2) NULL AFTER price,
@@ -104,3 +125,18 @@ CREATE TABLE IF NOT EXISTS mixed_quote_item_proposals (
   KEY idx_mixed_item_proposals_order (mixed_quote_item_id, sort_order),
   CONSTRAINT fk_mixed_item_proposals_item FOREIGN KEY (mixed_quote_item_id) REFERENCES mixed_quote_items(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Enlaces públicos cortos para cotizaciones mixtas existentes.
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE mixed_quotes ADD COLUMN public_token CHAR(64) NULL', 'SELECT 1') FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mixed_quotes' AND COLUMN_NAME = 'public_token');
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+UPDATE mixed_quotes SET public_token = SHA2(CONCAT(id, '-', UUID(), '-', RAND()), 256) WHERE public_token IS NULL OR public_token = '';
+SET @ddl = (SELECT IF(COUNT(*) = 0, 'CREATE UNIQUE INDEX uq_mixed_quotes_public_token ON mixed_quotes (public_token)', 'SELECT 1') FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mixed_quotes' AND COLUMN_NAME = 'public_token' AND NON_UNIQUE = 0);
+PREPARE ludeno_stmt FROM @ddl; EXECUTE ludeno_stmt; DEALLOCATE PREPARE ludeno_stmt;
+
+-- Imágenes que se suban desde el panel se guardan en la base general.
+CREATE TABLE IF NOT EXISTS project_images (
+  id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  mime VARCHAR(32) NOT NULL,
+  content LONGBLOB NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

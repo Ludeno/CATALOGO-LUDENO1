@@ -67,8 +67,6 @@ $ogTitle = 'Lúdeno | ' . $ogProductName . ' · Diseño a medida';
 $ogDescription = 'Propuesta personalizada de ' . $ogProductName . ', diseñada por Lúdeno. Conoce el diseño, sus opciones y precio.';
 $ogUrl = public_url($_SERVER['REQUEST_URI'] ?? '/');
 if ($previewImagePath !== '') $ogImage = public_image_url($previewImagePath);
-$settings = ludeno_site_settings();
-$directionsUrl = ludeno_business_directions_url((string)$settings['business_address']);
 $title = 'Portafolio de cotización mixta';
 $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
 $base = rtrim($siteRoot, '/') . '/';
@@ -87,7 +85,6 @@ include __DIR__ . '/../includes/header.php';
                 <p class="mixed-quote-client-phone">Diseño personalizado · Lúdeno</p>
             </header>
             <section class="mixed-quote-items-section">
-                <h2>Tu propuesta</h2>
                 <div class="mixed-item-carousel" data-mixed-item-carousel>
                 <div class="mixed-quote-view-grid" data-mixed-item-track>
                     <?php foreach ($items as $itemIndex => $item): ?>
@@ -95,17 +92,18 @@ include __DIR__ . '/../includes/header.php';
                         <article class="mixed-quote-view-item" data-mixed-item-slide data-item-title="<?= e($item['product_name']) ?>" <?= $itemIndex > 0 ? 'hidden' : '' ?>>
                             <?php if (!empty($item['proposals'])): ?><div class="mixed-proposal-carousel" data-proposal-carousel>
                                 <div class="mixed-carousel-slides">
-                                    <?php if ($hasCurrentImage): ?><figure class="mixed-carousel-slide mixed-carousel-current" data-slide><img src="<?= e($imageSrc) ?>" alt="Estado actual de <?= e($item['product_name']) ?>"><figcaption><span>Estado actual</span></figcaption></figure><?php endif; ?>
-                                    <?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = public_image_url((string)$proposal['image_url']); $slideIndex = $proposalIndex + (int)$hasCurrentImage; ?><figure class="mixed-carousel-slide" data-slide <?= ($hasCurrentImage || $proposalIndex > 0) ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>Propuesta <?= sprintf('%02d', $proposalIndex + 1) ?></span><strong><?= $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar' ?></strong></figcaption></figure><?php endforeach; ?>
+                                    <?php if ($hasCurrentImage): ?><figure class="mixed-carousel-slide mixed-carousel-current" data-slide data-price="Consultar"><img src="<?= e($imageSrc) ?>" alt="Estado actual de <?= e($item['product_name']) ?>"><figcaption><span>Estado actual</span></figcaption></figure><?php endif; ?>
+                                    <?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = public_image_url((string)$proposal['image_url']); $slideIndex = $proposalIndex + (int)$hasCurrentImage; $slidePrice = $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar'; ?><figure class="mixed-carousel-slide" data-slide data-price="<?= e($slidePrice) ?>" <?= ($hasCurrentImage || $proposalIndex > 0) ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>PROPUESTA <?= sprintf('%02d', $proposalIndex + 1) ?></span></figcaption></figure><?php endforeach; ?>
                                 </div>
                                 <?php if ($proposalSlideCount > 1): ?><button class="mixed-carousel-arrow mixed-carousel-prev" type="button" data-carousel-prev aria-label="Imagen anterior">‹</button><button class="mixed-carousel-arrow mixed-carousel-next" type="button" data-carousel-next aria-label="Imagen siguiente">›</button><div class="mixed-carousel-dots" aria-label="Elegir imagen">
                                     <?php if ($hasCurrentImage): ?><button type="button" data-carousel-dot="0" aria-label="Ver estado actual" class="active"></button><?php endif; ?>
                                     <?php foreach ($item['proposals'] as $proposalIndex => $_proposal): $slideIndex = $proposalIndex + (int)$hasCurrentImage; ?><button type="button" data-carousel-dot="<?= $slideIndex ?>" aria-label="Ver propuesta <?= $proposalIndex + 1 ?>" class="<?= !$hasCurrentImage && $proposalIndex === 0 ? 'active' : '' ?>"></button><?php endforeach; ?>
                                 </div><?php endif; ?>
                             </div><?php elseif ($imageSrc !== ''): ?><div class="mixed-quote-view-image"><img src="<?= e($imageSrc) ?>" alt="<?= e($item['product_name']) ?>"></div><?php else: ?><div class="mixed-quote-view-image mixed-quote-view-placeholder" aria-hidden="true">LÚDENO</div><?php endif; ?>
+                            <?php $initialProposalPrice = $item['proposals'][0]['price'] ?? null; $initialPriceLabel = $hasCurrentImage ? 'Consultar' : ($initialProposalPrice !== null ? number_format((float)$initialProposalPrice, 2, ',', '.') . ' Bs' : 'Consultar'); ?>
+                            <div class="detail-price gallery-project-price mixed-item-price"><small>PRECIO</small><strong data-mixed-active-price><?= e($initialPriceLabel) ?></strong></div>
                             <div class="mixed-quote-view-copy">
                                 <p class="eyebrow"><?= e($item['category_name'] ?: 'PRODUCTO') ?></p>
-                                <h3><?= e($item['product_name']) ?></h3>
                                 <?php if (trim((string)$item['description']) !== ''): ?><p><?= e($item['description']) ?></p><?php endif; ?>
                                 <?php if (trim((string)($item['quote_reference'] ?? '')) !== ''): ?><p class="mixed-quote-reference"><?= e($item['quote_reference']) ?></p><?php endif; ?>
                             </div>
@@ -124,7 +122,6 @@ include __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                 </div></section>
             <?php endif; ?>
-            <?php if (trim((string)$settings['business_address']) !== '' || trim((string)$settings['business_contract']) !== ''): ?><details class="quote-business-conditions"><summary>Dirección y condiciones del servicio</summary><?php if (trim((string)$settings['business_address']) !== ''): ?><p><strong>Dirección:</strong> <?php if (filter_var($settings['business_address'], FILTER_VALIDATE_URL)): ?><a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Abrir ubicación</a><?php else: ?><?= e($settings['business_address']) ?> · <a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Cómo llegar</a><?php endif; ?></p><?php endif; ?><?php if (trim((string)$settings['business_contract']) !== ''): ?><p><?= nl2br(e($settings['business_contract'])) ?></p><?php endif; ?></details><?php endif; ?>
         </section>
     </main>
 </div>
@@ -164,8 +161,31 @@ document.addEventListener('click', event => {
     if (button.hasAttribute('data-carousel-prev')) active = (active - 1 + slides.length) % slides.length;
     else if (button.hasAttribute('data-carousel-next')) active = (active + 1) % slides.length;
     else active = Number(button.dataset.carouselDot);
+    showProposalSlide(carousel, active);
+});
+function showProposalSlide(carousel, active) {
+    const slides = [...carousel.querySelectorAll('[data-slide]')];
+    if (!slides.length) return;
+    active = (active + slides.length) % slides.length;
     slides.forEach((slide, index) => { slide.hidden = index !== active; });
     carousel.querySelectorAll('[data-carousel-dot]').forEach((dot, index) => { dot.classList.toggle('active', index === active); dot.setAttribute('aria-current', index === active ? 'true' : 'false'); });
+    const price = carousel.closest('[data-mixed-item-slide]')?.querySelector('[data-mixed-active-price]');
+    if (price) price.textContent = slides[active].dataset.price || 'Consultar';
+}
+document.querySelectorAll('[data-proposal-carousel]').forEach(carousel => {
+    let startX = null;
+    carousel.addEventListener('touchstart', event => { startX = event.changedTouches[0].clientX; event.stopPropagation(); }, { passive: true });
+    carousel.addEventListener('touchend', event => {
+        event.stopPropagation();
+        if (startX === null) return;
+        const delta = event.changedTouches[0].clientX - startX;
+        if (Math.abs(delta) > 45) {
+            const slides = [...carousel.querySelectorAll('[data-slide]')];
+            const active = slides.findIndex(slide => !slide.hidden);
+            showProposalSlide(carousel, active + (delta < 0 ? 1 : -1));
+        }
+        startX = null;
+    }, { passive: true });
 });
 </script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

@@ -21,7 +21,7 @@ foreach ($projects as $previewProject) {
     $projectImageCandidates[] = $previewProject['proposal_two_url'];
 }
 foreach ($projects as $previewProject) {
-    $projectImageCandidates[] = $previewProject['image_url'];
+    $projectImageCandidates[] = $previewProject['image_url'] ?: $previewProject['proposal_one_url'];
 }
 $ogImage = public_preview_image([...$projectImageCandidates, $siteSettings['logo_image']]);
 $requestedCategory = $_GET['categoria'] ?? '';
@@ -61,7 +61,7 @@ include __DIR__ . '/includes/header.php';
     <div class="hero-visual" id="heroCarousel" aria-roledescription="carousel" aria-label="Proyectos destacados">
         <?php if (!empty($projects)): $featuredProject = $projects[0]; ?>
             <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
-            <img id="heroCarouselImage" src="<?= e(public_image_url((string)$featuredProject['image_url'])) ?>" alt="<?= e($featuredProject['title']) ?>">
+            <img id="heroCarouselImage" src="<?= e(public_image_url((string)($featuredProject['image_url'] ?: $featuredProject['proposal_one_url']))) ?>" alt="<?= e($featuredProject['title']) ?>">
             </a>
             <span class="hero-visual-badge">UNA PROPUESTA PARA TI</span>
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
@@ -78,7 +78,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselNext" aria-label="Proyecto siguiente">›</button>
             </div>
-            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)$project['image_url']), 'price' => number_format((float)$project['price'], 0, ',', '.') . ' ' . $project['currency']], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)($project['image_url'] ?: $project['proposal_one_url'])), 'price' => number_format((float)$project['price'], 0, ',', '.') . ' ' . $project['currency']], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
         <?php else: ?>
             <div class="hero-empty" aria-hidden="true">LÚDENO</div>
         <?php endif; ?>
@@ -108,7 +108,7 @@ include __DIR__ . '/includes/header.php';
                 <article class="catalog-card" data-category="<?= (int)$project['category_id'] ?>" data-search="<?= e($project['title'] . ' ' . $project['room'] . ' ' . ($project['category_name'] ?? '') . ' ' . $project['short_description']) ?>">
                     <div class="catalog-image">
                         <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($project['title']) ?>">
-                            <img src="<?= e(public_image_url((string)$project['image_url'])) ?>" alt="<?= e($project['title']) ?>">
+                            <img src="<?= e(public_image_url((string)($project['image_url'] ?: $project['proposal_one_url']))) ?>" alt="<?= e($project['title']) ?>">
                         </a>
                         <span class="room-badge"><?= e(strtoupper($project['room'])) ?></span>
                         <span class="proposal-badge">PROPUESTA</span>

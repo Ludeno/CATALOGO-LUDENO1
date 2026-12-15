@@ -281,7 +281,7 @@ Guarda los mensajes enviados desde el formulario público de contacto.
 
 ### Actualizar una base existente para precios por propuesta
 
-Para una base MySQL ya instalada, ejecuta una sola vez [database/migrate_quote_details_mysql.sql](database/migrate_quote_details_mysql.sql). Para PostgreSQL, utiliza `database/migrate_quote_details_postgresql.sql`. La migración copia el precio anterior a las propuestas 01 y 02 como valor inicial y deja sin precio el estado actual.
+Para actualizar una base MySQL existente en Hostinger, ejecuta una sola vez [database/hostinger_upgrade_existing_db_mysql.sql](database/hostinger_upgrade_existing_db_mysql.sql). Ese archivo reúne los cambios MySQL del catálogo y las cotizaciones. Para PostgreSQL se conservan las migraciones individuales de ese motor.
 
 Para instalaciones PostgreSQL, ejecuta también una sola vez `database/project_images_postgresql.sql` si la cuenta de base de datos no permite que la aplicación cree la tabla de imágenes automáticamente.
 
@@ -447,7 +447,7 @@ Las tablas principales dentro de esa base son:
 | `mixed_quote_media` | Imágenes y propuestas adjuntas a una cotización mixta. |
 | `site_settings` | Logo, gama de colores, dirección, condiciones y enlaces sociales del negocio. |
 
-Los archivos `database/migrate_*_mysql.sql` actualizan tablas dentro de esa misma base MySQL. Los archivos terminados en `_postgresql.sql` son equivalentes para PostgreSQL; se usa la familia que corresponda al motor configurado. `portfolio_infinityfree.sql` es un esquema inicial para instalar en una base vacía: contiene `DROP TABLE`, así que no se debe importar sobre una base con información que se quiera conservar. `portfolio_hostinger.sql` es un respaldo SQL, no una segunda base activa.
+Para una base MySQL existente de Hostinger, `database/hostinger_upgrade_existing_db_mysql.sql` reúne los cambios incrementales en un solo archivo. Para PostgreSQL se mantienen las migraciones individuales terminadas en `_postgresql.sql`. `portfolio_infinityfree.sql` es un esquema inicial para instalar en una base vacía: contiene `DROP TABLE`, así que no se debe importar sobre una base con información que se quiera conservar. `portfolio_hostinger.sql` es un respaldo SQL, no una segunda base activa.
 
 ### Carpetas y archivos importantes
 
@@ -471,6 +471,6 @@ Los archivos `database/migrate_*_mysql.sql` actualizan tablas dentro de esa mism
 
 El administrador comparte el estilo de tarjetas rectangulares con borde azul y fondo degradado en sus paneles, formularios, tablas y controles. En **Actualizar servicios y categorías** puedes agregar o eliminar categorías. En **Editar servicios y su orden** puedes agregar muebles dentro de una categoría, editar o eliminar sus muebles y arrastrarlos desde los seis puntos para ordenarlos. También puedes cambiar el logo y la gama global, guardar dirección, condiciones y enlaces de WhatsApp, Facebook, TikTok, Instagram, YouTube y página web. Las categorías aparecen en el catálogo y en los selectores de cotización mixta.
 
-Las cotizaciones de catálogo y mixtas guardan el nombre y celular del cliente. Una cotización de catálogo empieza con una propuesta y permite agregar hasta 12 desde el botón **Agregar más propuestas**. En una cotización mixta, cada servicio tiene su categoría, nombre, descripción breve, referencia, foto principal y propuestas con imagen y precio. El total de referencia suma el precio de la Propuesta 01 de cada servicio; la cantidad ya no se solicita. Para bases existentes, aplica `database/migrate_mixed_quote_service_proposals_mysql.sql` (o la variante PostgreSQL) una vez en la base general. La sección **Cotizaciones realizadas** reúne ambos tipos de registro.
+Las cotizaciones de catálogo y mixtas guardan el nombre y celular del cliente. Una cotización de catálogo empieza con una propuesta y permite agregar hasta 12 desde el botón **Agregar más propuestas**. En una cotización mixta, cada servicio tiene su categoría, nombre, descripción breve, referencia, foto principal y propuestas con imagen y precio. El total de referencia suma el precio de la Propuesta 01 de cada servicio; la cantidad ya no se solicita. Para una base MySQL existente de Hostinger, el archivo de actualización consolidado agrega las tablas y columnas necesarias dentro de la base general. La sección **Cotizaciones realizadas** reúne ambos tipos de registro.
 
-Para desplegar esta versión en una base existente de Hostinger, conserva la misma base configurada en `.env` y sigue, una sola vez, las migraciones enumeradas en `database/HOSTINGER.md`. No vuelvas a importar un esquema inicial para actualizar una instalación existente.
+Para desplegar esta versión en una base existente de Hostinger, conserva la misma base configurada en `.env` y sigue una sola vez las instrucciones de `database/HOSTINGER.md`. No vuelvas a importar un esquema inicial para actualizar una instalación existente.

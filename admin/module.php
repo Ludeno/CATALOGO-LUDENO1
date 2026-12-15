@@ -155,7 +155,8 @@ include __DIR__ . '/../includes/header.php';
                                     <?php $clientWhatsappUrl = catalog_client_whatsapp_url((string)($project['client_phone'] ?? ''), (int)$project['id']); ?>
                                     <tr>
                                         <td class="project-cell">
-                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with((string)$project['image_url'], 'assets/') || str_starts_with((string)$project['image_url'], 'image.php?')) ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Editar <?= e($project['title']) ?>"></a>
+                                            <?php $projectCardImage = (string)($project['image_url'] ?: $project['proposal_one_url']); ?>
+                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with($projectCardImage, 'assets/') || str_starts_with($projectCardImage, 'image.php?')) ? '../' . $projectCardImage : $projectCardImage) ?>" alt="Editar <?= e($project['title']) ?>"></a>
                                             <span><a class="catalog-project-edit-link" href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><?= e($project['title']) ?></a><small><?= e($project['short_description']) ?><?php if (!empty($project['client_name']) || !empty($project['client_phone'])): ?><br>Cliente: <?= e($project['client_name']) ?> · <?= e($project['client_phone']) ?><?php endif; ?></small></span>
                                         </td>
                                         <td class="quote-price-list">

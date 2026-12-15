@@ -29,10 +29,13 @@ if ($ogImage !== '') $ogImage .= (str_contains($ogImage, '?') ? '&' : '?') . 'v=
 $ogUrl = public_url('detail.php?slug=' . rawurlencode($project['slug']));
 $base = rtrim(app_base_url(), '/') . '/';
 $proposalPage = true;
-$galleryImages = [[
-    'label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual',
-    'price' => $project['price_current'] ?? null, 'is_current' => true,
-]];
+$galleryImages = [];
+if (trim((string)$project['image_url']) !== '') {
+    $galleryImages[] = [
+        'label' => 'ESTADO ACTUAL', 'url' => $project['image_url'], 'alt' => 'Estado actual',
+        'price' => $project['price_current'] ?? null, 'is_current' => true,
+    ];
+}
 $proposalRows = [];
 try {
     $proposalQuery = db()->prepare('SELECT image_url, price FROM project_proposals WHERE project_id = ? ORDER BY sort_order, id');
@@ -60,7 +63,7 @@ foreach ($galleryImages as &$galleryImage) {
         : '';
 }
 unset($galleryImage);
-$initialGalleryIndex = count($galleryImages) > 1 ? 1 : 0;
+$initialGalleryIndex = !empty($project['image_url']) && count($galleryImages) > 1 ? 1 : 0;
 $initialQuotePrice = $galleryImages[$initialGalleryIndex]['formatted_price']
     ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar');
 $quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((string)$project['short_description']);
