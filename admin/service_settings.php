@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $palettes = ludeno_color_palettes();
             $palette = (string)($_POST['color_palette'] ?? 'ludeno');
             if (!isset($palettes[$palette])) throw new RuntimeException('Selecciona una gama de colores disponible.');
+            $logoScale = max(50, min(160, (int)($_POST['logo_scale'] ?? 100)));
             $logo = ludeno_site_settings()['logo_image'];
             if (($_FILES['logo_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
                 ensure_service_logo_storage();
@@ -70,6 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             save_service_setting('color_palette', $palette);
             save_service_setting('logo_image', $logo);
+            save_service_setting('logo_scale', (string)$logoScale);
             flash('success', 'La imagen del logo y la gama de colores se actualizaron.');
         } elseif ($action === 'add_category') {
             $returnPanel = 'categories';
@@ -162,7 +164,7 @@ $availablePanels = ['identity', 'categories', 'business', 'services-order'];
 $selectedPanel = $_GET['panel'] ?? '';
 if (!is_string($selectedPanel) || !in_array($selectedPanel, $availablePanels, true)) $selectedPanel = '';
 $focusCategoryId = max(0, (int)($_GET['categoria_id'] ?? 0));
-$panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar servicios y categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden'];
+$panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden'];
 $logoSrc = str_starts_with((string)$settings['logo_image'], 'image.php?') || str_starts_with((string)$settings['logo_image'], 'assets/') ? '../' . $settings['logo_image'] : $settings['logo_image'];
 $title = 'Actualización de datos de servicios';
 $base = '../';
@@ -181,7 +183,7 @@ include __DIR__ . '/../includes/header.php';
             <a class="service-settings-tile tile-specs" href="index.php"><span aria-hidden="true">●</span><strong>Actualizar especificaciones técnicas</strong></a>
             <a class="service-settings-tile tile-add" href="service_settings.php?panel=services-order"><span aria-hidden="true">＋</span><strong>Agregar muebles por categoría</strong></a>
             <a class="service-settings-tile tile-business" href="service_settings.php?panel=business"><span aria-hidden="true">✎</span><strong>Editar dirección, condiciones y redes</strong></a>
-            <a class="service-settings-tile tile-services" href="service_settings.php?panel=categories"><span aria-hidden="true">▣</span><strong>Actualizar servicios y categorías</strong></a>
+            <a class="service-settings-tile tile-services" href="service_settings.php?panel=categories"><span aria-hidden="true">▣</span><strong>Actualizar categorías</strong></a>
             <a class="service-settings-tile tile-order" href="service_settings.php?panel=services-order"><span aria-hidden="true">↕</span><strong>Editar servicios y su orden</strong></a>
             <a class="service-settings-tile tile-logo" href="service_settings.php?panel=identity"><span aria-hidden="true">▧</span><strong>Cambiar logo y colores</strong></a>
         </nav>
@@ -191,7 +193,12 @@ include __DIR__ . '/../includes/header.php';
             <p>La gama elegida se aplica en todo el sitio. Lúdeno es la opción predeterminada.</p>
             <form method="post" enctype="multipart/form-data">
                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_identity">
-                <div class="service-logo-editor"><div><label>Nuevo logo<input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif"></label><small>JPG, PNG, WEBP o GIF · máximo 8 MB</small></div><div class="service-logo-preview"><span>Logo actual</span><img src="<?= e($logoSrc) ?>" alt="Logo actual de Lúdeno"></div></div>
+                <div class="service-logo-editor"><div><label>Nuevo logo<input id="serviceLogoFile" type="file" name="logo_file" accept="image/jpeg,image/png,image/webp,image/gif"></label><small>JPG, PNG, WEBP o GIF · máximo 8 MB</small>
+                    <label class="service-logo-scale-control" for="serviceLogoScale">Tamaño del logo <output id="serviceLogoScaleValue"><?= (int)$settings['logo_scale'] ?>%</output>
+                        <input id="serviceLogoScale" type="range" name="logo_scale" min="50" max="160" step="5" value="<?= (int)$settings['logo_scale'] ?>">
+                        <span><small>Más pequeño</small><small>Más grande</small></span>
+                    </label>
+                </div><div class="service-logo-preview"><span>Vista del tamaño en todo el sitio</span><img class="logo-image" id="serviceLogoPreview" src="<?= e($logoSrc) ?>" alt="Logo actual de Lúdeno"></div></div>
                 <fieldset class="palette-picker"><legend>Elegir gama de colores</legend><div class="palette-grid">
                     <?php foreach ($palettes as $key => $palette): ?>
                         <label class="palette-option<?= $settings['color_palette'] === $key ? ' selected' : '' ?>">
@@ -221,7 +228,7 @@ include __DIR__ . '/../includes/header.php';
             <p>Los enlaces guardados se usarán en los accesos sociales de las cotizaciones públicas.</p>
             <form method="post" class="service-business-form">
                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_business_data">
-                <label>Dirección del negocio<input name="business_address" maxlength="255" value="<?= e((string)$settings['business_address']) ?>" placeholder="Dirección de Lúdeno"></label>
+                <label>Dirección del negocio<input name="business_address" maxlength="255" value="<?= e((string)$settings['business_address']) ?>" placeholder="Dirección o enlace de Google Maps"><small class="field-hint">Aparecerá el acceso “Cómo llegar” junto a YouTube. Puedes escribir la dirección o pegar un enlace de Google Maps.</small></label>
                 <label>Condiciones del servicio / contrato<textarea name="business_contract" rows="5" maxlength="5000" placeholder="Escribe condiciones generales, tiempos o términos que quieras guardar"><?= e((string)$settings['business_contract']) ?></textarea></label>
                 <div class="service-social-settings">
                     <?php foreach (['whatsapp_url' => 'WhatsApp', 'facebook_url' => 'Facebook', 'tiktok_url' => 'TikTok', 'instagram_url' => 'Instagram', 'youtube_url' => 'YouTube', 'website_url' => 'Página web'] as $key => $label): ?>
@@ -240,15 +247,15 @@ include __DIR__ . '/../includes/header.php';
                     <header><span class="service-category-drag-handle" draggable="true" data-category-drag-handle aria-label="Arrastrar categor&#xED;a" title="Arrastrar para reordenar">&#x283F;</span><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="<?= $categoryExpanded ? 'true' : 'false' ?>" aria-controls="category-content-<?= (int)$categoryId ?>"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong><?= e($category['name']) ?></strong><small><?= count($group['services']) ?> muebles</small></span></button><a class="button secondary" href="project_form.php?return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">+ Agregar mueble</a><input type="hidden" name="category_order[<?= (int)$categoryId ?>]" value="<?= (int)$category['sort_order'] ?>"></header>
                     <div class="service-category-order-content" id="category-content-<?= (int)$categoryId ?>" data-category-content <?= $categoryExpanded ? '' : 'hidden' ?>>
                     <?php if ($group['services']): ?><div class="service-sort-list" data-service-list>
-                        <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" draggable="true" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>
+                        <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>
                     </div><?php else: ?><p class="service-category-empty">A&#xFA;n no hay muebles en esta categor&#xED;a.</p><?php endif; ?>
                     </div>
                 </section><?php endforeach; ?>
                 </div>
                 <?php if ($uncategorizedServices): ?><section class="service-category-order-group"><header><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="false" aria-controls="category-content-uncategorized"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong>Sin categor&#xED;a</strong><small><?= count($uncategorizedServices) ?> muebles</small></span></button></header><div class="service-category-order-content" id="category-content-uncategorized" data-category-content hidden><div class="service-sort-list" data-service-list>
-                    <?php foreach ($uncategorizedServices as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" draggable="true" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="0"></article><?php endforeach; ?>
+                    <?php foreach ($uncategorizedServices as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="0"></article><?php endforeach; ?>
                 </div></div></section><?php endif; ?>
-                <button class="button" type="submit">Guardar orden</button>
+                <button class="button" type="submit">Guardar orden</button><p id="serviceOrderStatus" class="service-order-status" role="status" aria-live="polite"></p>
             </form><?php foreach ($services as $service): ?><form id="delete-service-<?= (int)$service['id'] ?>" class="hidden" method="post" action="project_delete.php?return_to=service-settings&amp;categoria_id=<?= (int)($service['category_id'] ?? 0) ?>" onsubmit="return confirm('Eliminar <?= e($service['title']) ?>?')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$service['id'] ?>"></form><?php endforeach; ?><?php else: ?><p>A&#xFA;n no hay categor&#xED;as. <a href="service_settings.php?panel=categories">Agrega una categor&#xED;a</a> y luego podr&#xE1;s a&#xntilde;adirle muebles.</p><?php endif; ?>
         </section><?php endif; ?>    </main>
 </div>
@@ -317,43 +324,133 @@ const updateServicePositions = list => list.querySelectorAll('[data-service-item
     const order = item.querySelector('input[name^="service_order"]');
     if (order) order.value = String(index + 1);
 });
-serviceLists.forEach(list => {
-    let draggedService = null;
-    let originalServiceOrder = [];
-    list.querySelectorAll('[data-service-item]').forEach(item => {
-        item.addEventListener('dragstart', event => {
-            if (!event.target.closest('.service-drag-handle')) { event.preventDefault(); return; }
-            draggedService = item;
-            originalServiceOrder = Array.from(list.querySelectorAll('[data-service-item]'), row => row.querySelector('input[name^="service_order"]')?.name ?? '');
-            item.classList.add('is-dragging');
-            event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setData('text/plain', item.querySelector('input[name^="service_order"]')?.name ?? 'service');
-        });
-        item.addEventListener('dragover', event => {
-            event.preventDefault();
-            if (!draggedService || draggedService === item) return;
-            const bounds = item.getBoundingClientRect();
-            const insertAfter = event.clientY > bounds.top + bounds.height / 2;
-            list.querySelectorAll('[data-service-item]').forEach(row => row.classList.remove('drop-before'));
-            item.classList.toggle('drop-before', !insertAfter);
-            list.insertBefore(draggedService, insertAfter ? item.nextSibling : item);
-        });
-        item.addEventListener('dragend', () => {
-            item.classList.remove('is-dragging');
-            list.querySelectorAll('[data-service-item]').forEach(row => row.classList.remove('drop-before'));
-            draggedService = null;
-            updateServicePositions(list);
-            const nextServiceOrder = Array.from(list.querySelectorAll('[data-service-item]'), row => row.querySelector('input[name^="service_order"]')?.name ?? '');
-            if (originalServiceOrder.join('|') !== nextServiceOrder.join('|')) {
-                const categorySection = list.closest('.service-category-order-group');
-                const focusInput = serviceOrderForm?.querySelector('[name="focus_category_id"]');
-                const focusedId = Number(categorySection?.id.replace('service-category-', '') || 0);
-                if (focusInput) focusInput.value = String(focusedId);
-                window.setTimeout(() => serviceOrderForm?.requestSubmit(), 0);
+const serviceOrderStatus = document.querySelector('#serviceOrderStatus');
+let serviceOrderSaveTimer = 0;
+let serviceOrderSaving = false;
+let serviceOrderSaveAgain = false;
+const saveServiceOrderInBackground = () => {
+    window.clearTimeout(serviceOrderSaveTimer);
+    serviceOrderStatus.textContent = 'Guardando orden…';
+    serviceOrderSaveTimer = window.setTimeout(async () => {
+        if (serviceOrderSaving) {
+            serviceOrderSaveAgain = true;
+            return;
+        }
+        serviceOrderSaving = true;
+        try {
+            const response = await fetch(serviceOrderForm.action || window.location.href, {
+                method: 'POST',
+                body: new FormData(serviceOrderForm),
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('No se pudo guardar el orden.');
+            serviceOrderStatus.textContent = 'Orden guardado.';
+        } catch (error) {
+            serviceOrderStatus.textContent = 'No se pudo guardar. Usa “Guardar orden” para intentarlo de nuevo.';
+        } finally {
+            serviceOrderSaving = false;
+            if (serviceOrderSaveAgain) {
+                serviceOrderSaveAgain = false;
+                saveServiceOrderInBackground();
             }
+        }
+    }, 180);
+};
+serviceLists.forEach(list => {
+    let dragState = null;
+    const serviceItems = () => Array.from(list.querySelectorAll('[data-service-item]'));
+    const serviceOrder = () => serviceItems().map(row => row.querySelector('input[name^="service_order"]')?.name ?? '');
+    const placeDraggedService = () => {
+        if (!dragState) return;
+        const target = document.elementFromPoint(dragState.clientX, dragState.clientY)?.closest('[data-service-item]');
+        if (!target || target.closest('[data-service-list]') !== list) return;
+        if (target === dragState.item) {
+            dragState.lastTarget?.classList.remove('drop-before', 'drop-after');
+            dragState.lastTarget = null;
+            return;
+        }
+        const midpoint = dragState.lastTarget === target
+            ? dragState.lastMidpoint
+            : (() => { const bounds = target.getBoundingClientRect(); return bounds.top + bounds.height / 2; })();
+        const insertAfter = dragState.clientY > midpoint;
+        if (dragState.lastTarget === target && dragState.lastInsertAfter === insertAfter) return;
+        dragState.lastTarget?.classList.remove('drop-before', 'drop-after');
+        dragState.lastTarget = target;
+        dragState.lastMidpoint = midpoint;
+        dragState.lastInsertAfter = insertAfter;
+        target.classList.add(insertAfter ? 'drop-after' : 'drop-before');
+        // Reorder visually as the pointer crosses rows, but only move once per
+        // crossed position so the list does not repeatedly reflow.
+        if (insertAfter && dragState.item.previousElementSibling !== target) list.insertBefore(dragState.item, target.nextSibling);
+        else if (!insertAfter && dragState.item.nextElementSibling !== target) list.insertBefore(dragState.item, target);
+    };
+    const finishServiceDrag = () => {
+        if (!dragState) return;
+        if (dragState.frame) cancelAnimationFrame(dragState.frame);
+        placeDraggedService();
+        const { item, originalOrder, lastTarget, lastInsertAfter } = dragState;
+        if (lastTarget && lastTarget !== item && lastTarget.closest('[data-service-list]') === list) {
+            if (lastInsertAfter && item.nextElementSibling !== lastTarget) list.insertBefore(item, lastTarget.nextSibling);
+            else if (!lastInsertAfter && item.previousElementSibling !== lastTarget) list.insertBefore(item, lastTarget);
+        }
+        dragState = null;
+        item.classList.remove('is-dragging');
+        list.querySelectorAll('[data-service-item]').forEach(row => row.classList.remove('drop-before', 'drop-after'));
+        updateServicePositions(list);
+        if (originalOrder.join('|') !== serviceOrder().join('|')) {
+            const categorySection = list.closest('.service-category-order-group');
+            const focusInput = serviceOrderForm?.querySelector('[name="focus_category_id"]');
+            const focusedId = Number(categorySection?.id.replace('service-category-', '') || 0);
+            if (focusInput) focusInput.value = String(focusedId);
+            saveServiceOrderInBackground();
+        }
+    };
+
+    list.querySelectorAll('[data-service-drag-handle]').forEach(handle => {
+        handle.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            const item = handle.closest('[data-service-item]');
+            if (!item) return;
+            event.preventDefault();
+            dragState = { item, originalOrder: serviceOrder(), pointerId: event.pointerId, frame: 0, clientX: event.clientX, clientY: event.clientY };
+            item.classList.add('is-dragging');
+            handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener('pointermove', event => {
+            if (!dragState || dragState.pointerId !== event.pointerId) return;
+            dragState.clientX = event.clientX;
+            dragState.clientY = event.clientY;
+            if (!dragState.frame) dragState.frame = requestAnimationFrame(() => {
+                if (!dragState) return;
+                dragState.frame = 0;
+                placeDraggedService();
+            });
+        });
+        handle.addEventListener('pointerup', event => {
+            if (dragState?.pointerId === event.pointerId) finishServiceDrag();
+        });
+        handle.addEventListener('pointercancel', event => {
+            if (dragState?.pointerId === event.pointerId) finishServiceDrag();
         });
     });
 });
 serviceOrderForm?.addEventListener('submit', () => serviceLists.forEach(updateServicePositions));
+
+// El tamaño visual del logo se controla de forma global y se previsualiza antes de guardar.
+const serviceLogoFile = document.getElementById('serviceLogoFile');
+const serviceLogoPreview = document.getElementById('serviceLogoPreview');
+const serviceLogoScale = document.getElementById('serviceLogoScale');
+const serviceLogoScaleValue = document.getElementById('serviceLogoScaleValue');
+serviceLogoScale?.addEventListener('input', () => {
+    const scale = Number(serviceLogoScale.value) || 100;
+    document.body.style.setProperty('--ludeno-logo-scale', String(scale / 100));
+    serviceLogoScaleValue.value = `${scale}%`;
+    serviceLogoScaleValue.textContent = `${scale}%`;
+});
+serviceLogoFile?.addEventListener('change', () => {
+    const file = serviceLogoFile.files?.[0];
+    if (file && serviceLogoPreview) serviceLogoPreview.src = URL.createObjectURL(file);
+});
 </script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

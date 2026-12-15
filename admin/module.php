@@ -197,7 +197,7 @@ include __DIR__ . '/../includes/header.php';
             <?php if ($mixedQuotes): ?>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Ãšltima actualización</th><th>Acciones</th></tr></thead>
+                        <thead><tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Última actualización</th><th>Acciones</th></tr></thead>
                         <tbody>
                             <?php foreach ($mixedQuotes as $mixedQuote): ?>
                                 <?php $mixedWhatsappUrl = mixed_client_whatsapp_url((string)($mixedQuote['client_phone'] ?? ''), (int)$mixedQuote['id']); ?>

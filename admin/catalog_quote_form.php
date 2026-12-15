@@ -4,14 +4,27 @@ require_once __DIR__ . '/../includes/auth.php';
 require_login();
 
 $id = max(0, (int)($_GET['id'] ?? 0));
+$serviceMode = (($_GET['mode'] ?? $_POST['quote_mode'] ?? '') === 'service');
+$serviceCategoryId = max(0, (int)($_GET['categoria_id'] ?? $_POST['service_category_id'] ?? 0));
 $groupSlug = (string)($_GET['categoria'] ?? $_POST['group_slug'] ?? '');
-if ($groupSlug === '' || mb_strlen($groupSlug, 'UTF-8') > 90) {
-    http_response_code(400);
-    exit('Selecciona una categoría del catálogo.');
+if ($serviceMode) {
+    if ($serviceCategoryId < 1) {
+        http_response_code(400);
+        exit('Selecciona una categoría para el mueble.');
+    }
+    $categoryQuery = db()->prepare('SELECT id, name, slug FROM categories WHERE id = ? LIMIT 1');
+    $categoryQuery->execute([$serviceCategoryId]);
+    $category = $categoryQuery->fetch();
+    $groupSlug = (string)($category['slug'] ?? '');
+} else {
+    if ($groupSlug === '' || mb_strlen($groupSlug, 'UTF-8') > 90) {
+        http_response_code(400);
+        exit('Selecciona una categoría del catálogo.');
+    }
+    $categoryQuery = db()->prepare('SELECT id, name, slug FROM categories WHERE slug = ? LIMIT 1');
+    $categoryQuery->execute([$groupSlug]);
+    $category = $categoryQuery->fetch();
 }
-$categoryQuery = db()->prepare('SELECT id, name FROM categories WHERE slug = ? LIMIT 1');
-$categoryQuery->execute([$groupSlug]);
-$category = $categoryQuery->fetch();
 if (!$category) {
     http_response_code(404);
     exit('No existe este grupo en las categorías del catálogo.');
@@ -42,7 +55,7 @@ $project = $project ?: [
     'short_description' => '', 'description' => '', 'image_url' => '', 'price' => '', 'currency' => 'Bs',
     'quote_reference' => '', 'client_name' => '', 'client_phone' => '', 'featured' => 0,
 ];
-while (count($proposals) < 1) $proposals[] = ['image_url' => '', 'price' => ''];
+while (count($proposals) < 2) $proposals[] = ['image_url' => '', 'price' => ''];
 
 function catalog_quote_slug(string $title): string
 {
@@ -153,11 +166,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $first = $proposalRows[0];
         $second = $proposalRows[1] ?? ['url' => null, 'price' => null];
         $data = [
-            $clientName, $clientPhone, $category['id'], $titleValue, $slug, $category['name'],
+            $clientName !== '' ? $clientName : null, $clientPhone !== '' ? $clientPhone : null, $category['id'], $titleValue, $slug, $category['name'],
             $shortDescription, $reference !== '' ? $reference : $shortDescription, $coverUrl,
             $first['url'], $second['url'], $first['price'], $second['price'],
-            $reference, '', (float)($first['price'] ?? 0), $currency, 0,
+            $reference, '', (float)($first['price'] ?? 0), $currency, $serviceMode ? (int)($project['featured'] ?? 0) : 0,
         ];
+        $isNewProject = !$id;
         if ($id) {
             $save = db()->prepare('UPDATE projects SET client_name=?, client_phone=?, category_id=?, title=?, slug=?, room=?, short_description=?, description=?, image_url=?, proposal_one_url=?, proposal_two_url=?, price_current=NULL, price_proposal_one=?, price_proposal_two=?, quote_reference=?, technologies=?, price=?, currency=?, featured=?, updated_at=CURRENT_TIMESTAMP WHERE id=?');
             $save->execute([...$data, $id]);
@@ -167,9 +181,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $save->execute($data);
             $id = (int)db()->lastInsertId();
         }
+        if ($serviceMode && $isNewProject) {
+            $nextPosition = db()->prepare('SELECT COALESCE(MAX(sort_order),0)+1 FROM projects WHERE category_id=? AND id<>?');
+            $nextPosition->execute([$category['id'], $id]);
+            db()->prepare('UPDATE projects SET sort_order=? WHERE id=?')->execute([(int)$nextPosition->fetchColumn(), $id]);
+        }
         $proposalInsert = db()->prepare('INSERT INTO project_proposals (project_id,sort_order,image_url,price) VALUES (?,?,?,?)');
         foreach ($proposalRows as $index => $proposal) $proposalInsert->execute([$id, $index + 1, $proposal['url'], $proposal['price']]);
         db()->commit();
+        if ($serviceMode) {
+            flash('success', $isNewProject ? 'Mueble agregado correctamente.' : 'Mueble actualizado correctamente.');
+            redirect('service_settings.php?panel=services-order&categoria_id=' . (int)$category['id'] . '#service-category-' . (int)$category['id']);
+        }
         flash('success', 'Cotización guardada correctamente.');
         redirect('module.php?seccion=catalog-quotes&categoria=' . rawurlencode($groupSlug));
     } catch (Throwable $error) {
@@ -179,21 +202,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$title = $id ? 'Editar cotización' : 'Nueva cotización';
+$title = $serviceMode ? ($id ? 'Editar mueble' : 'Agregar mueble') : ($id ? 'Editar cotización' : 'Nueva cotización');
 $base = '../';
-$activeAdminMenu = 'catalog-quotes';
+$activeAdminMenu = $serviceMode ? 'service-updates' : 'catalog-quotes';
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
     <?php include __DIR__ . '/partials/sidebar.php'; ?>
     <main class="admin-content catalog-quote-admin-content">
-        <a class="back" href="module.php?seccion=catalog-quotes&amp;categoria=<?= e($groupSlug) ?>">← Volver a <?= e($category['name']) ?></a>
-        <p class="eyebrow">COTIZACIÓN DE CATÁLOGO · <?= e(mb_strtoupper($category['name'], 'UTF-8')) ?></p>
-        <h1 class="catalog-quote-page-title"><?= $id ? 'Editar cotización' : 'Nueva cotización' ?></h1>
+        <a class="back" href="<?= $serviceMode ? 'service_settings.php?panel=services-order&amp;categoria_id=' . (int)$category['id'] . '#service-category-' . (int)$category['id'] : 'module.php?seccion=catalog-quotes&amp;categoria=' . e($groupSlug) ?>">← Volver a <?= e($category['name']) ?></a>
+        <p class="eyebrow"><?= $serviceMode ? 'MUEBLE DEL CATÁLOGO' : 'COTIZACIÓN DE CATÁLOGO' ?> · <?= e(mb_strtoupper($category['name'], 'UTF-8')) ?></p>
+        <h1 class="catalog-quote-page-title"><?= $serviceMode ? ($id ? 'Editar mueble' : 'Agregar mueble') : ($id ? 'Editar cotización' : 'Nueva cotización') ?></h1>
         <?php if ($errorMessage !== ''): ?><div class="notice error"><?= e($errorMessage) ?></div><?php endif; ?>
         <form class="admin-form catalog-quote-form" method="post" enctype="multipart/form-data" id="catalogQuoteForm">
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-            <input type="hidden" name="group_slug" value="<?= e($groupSlug) ?>">
+            <?php if ($serviceMode): ?><input type="hidden" name="quote_mode" value="service"><input type="hidden" name="service_category_id" value="<?= (int)$category['id'] ?>"><?php else: ?><input type="hidden" name="group_slug" value="<?= e($groupSlug) ?>"><?php endif; ?>
             <section class="quote-client-data">
                 <h2>Datos del cliente</h2>
                 <div><label>Nombre del cliente *<input name="client_name" maxlength="160" value="<?= e((string)($project['client_name'] ?? '')) ?>" required placeholder="Nombre y apellido"></label>
@@ -217,14 +240,14 @@ include __DIR__ . '/../includes/header.php';
                 <?php if (!empty($project['image_url'])): ?><img class="catalog-quote-preview" src="<?= e(str_starts_with((string)$project['image_url'], 'image.php?') || str_starts_with((string)$project['image_url'], 'assets/') ? '../' . $project['image_url'] : $project['image_url']) ?>" alt="Portada actual"><?php else: ?><img class="catalog-quote-preview" alt="Vista previa de portada" hidden><?php endif; ?>
             </section>
             <section class="catalog-proposals-editor">
-                <div class="catalog-proposals-heading"><div><h2>Propuestas</h2><p>Cada foto usa la medida general 1600 × 1200 px; se ajusta completa, sin recortarse. Revisa cómo recibirá la cotización el cliente.</p></div><div><button class="button secondary" type="button" id="previewCatalogQuote">Vista previa</button> <button class="button" type="button" id="addCatalogProposal">+ Agregar más propuestas</button></div></div>
+                <div class="catalog-proposals-heading"><div><h2>Propuestas</h2><p>Cada foto usa la medida general 1600 × 1200 px; se ajusta completa, sin recortarse. <?= $serviceMode ? 'Puedes agregar varias opciones para este mueble.' : 'Revisa cómo recibirá la cotización el cliente.' ?></p></div><div><button class="button secondary" type="button" id="previewCatalogQuote">Vista previa</button> <button class="button" type="button" id="addCatalogProposal">+ Agregar más propuestas</button></div></div>
                 <div id="catalogQuoteProposalList">
                     <?php foreach ($proposals as $index => $proposal): ?>
                         <article class="catalog-proposal-row">
                             <div class="catalog-proposal-row-heading"><strong class="catalog-proposal-number">Propuesta <?= sprintf('%02d', $index + 1) ?></strong><div><button type="button" class="proposal-move-up" aria-label="Mover arriba">↑</button><button type="button" class="proposal-move-down" aria-label="Mover abajo">↓</button><button type="button" class="proposal-remove" aria-label="Quitar propuesta">Quitar</button></div></div>
                             <input type="hidden" name="existing_image[]" value="<?= e($proposal['image_url']) ?>">
                             <label>Foto de la propuesta <?= sprintf('%02d', $index + 1) ?>
-                                <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif" <?= empty($proposal['image_url']) ? 'required' : '' ?>>
+                                <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif">
                             </label>
                             <button class="catalog-image-adjust" type="button" data-adjust-row-image <?= empty($proposal['image_url']) ? 'hidden' : '' ?>>Ajustar tamaño de imagen</button>
                             <small class="catalog-upload-hint">JPG, PNG, WEBP o GIF · máx. 8 MB</small>
@@ -237,7 +260,7 @@ include __DIR__ . '/../includes/header.php';
                 </div>
             </section>
             </div>
-            <div class="form-actions"><button type="submit" class="button">Guardar cotización</button><a class="back" href="module.php?seccion=catalog-quotes&amp;categoria=<?= e($groupSlug) ?>">Cancelar</a></div>
+            <div class="form-actions"><button type="submit" class="button"><?= $serviceMode ? 'Guardar mueble' : 'Guardar cotización' ?></button><a class="back" href="<?= $serviceMode ? 'service_settings.php?panel=services-order&amp;categoria_id=' . (int)$category['id'] . '#service-category-' . (int)$category['id'] : 'module.php?seccion=catalog-quotes&amp;categoria=' . e($groupSlug) ?>">Cancelar</a></div>
         </form>
     </main>
 </div>
@@ -268,7 +291,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="catalog-proposal-row-heading"><strong class="catalog-proposal-number"></strong><div><button type="button" class="proposal-move-up" aria-label="Mover arriba">↑</button><button type="button" class="proposal-move-down" aria-label="Mover abajo">↓</button><button type="button" class="proposal-remove" aria-label="Quitar propuesta">Quitar</button></div></div>
         <input type="hidden" name="existing_image[]" value="">
         <label>Foto de la propuesta
-            <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif" required>
+            <input type="file" name="proposal_file[]" accept="image/jpeg,image/png,image/webp,image/gif">
         </label>
         <button class="catalog-image-adjust" type="button" data-adjust-row-image hidden>Ajustar tamaño de imagen</button>
         <small class="catalog-upload-hint">JPG, PNG, WEBP o GIF · máx. 8 MB</small>

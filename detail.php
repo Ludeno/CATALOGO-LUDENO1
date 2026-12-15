@@ -65,12 +65,14 @@ $initialQuotePrice = $galleryImages[$initialGalleryIndex]['formatted_price']
     ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar');
 $quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((string)$project['short_description']);
 $siteSettings = ludeno_site_settings();
+$directionsUrl = ludeno_business_directions_url((string)$siteSettings['business_address']);
 $socialIcons = array_filter([
     'WhatsApp' => ['class' => 'whatsapp', 'icon' => 'WA', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre ' . $project['title'] . '.')],
     'Facebook' => ['class' => 'facebook', 'icon' => 'f', 'url' => $siteSettings['facebook_url']],
     'TikTok' => ['class' => 'tiktok', 'icon' => '♪', 'url' => $siteSettings['tiktok_url']],
     'Instagram' => ['class' => 'instagram', 'icon' => '◎', 'url' => $siteSettings['instagram_url']],
     'YouTube' => ['class' => 'youtube', 'icon' => '▶', 'url' => $siteSettings['youtube_url']],
+    'Cómo llegar' => ['class' => 'directions', 'icon' => '⌖', 'url' => $directionsUrl],
     'Web' => ['class' => 'web', 'icon' => '⌂', 'url' => $siteSettings['website_url'] ?: public_url('index.php')],
 ], static fn($social) => trim((string)$social['url']) !== '');
 $relatedProjects = [];
@@ -146,7 +148,7 @@ include __DIR__ . '/includes/header.php';
     <?php if (trim((string)$siteSettings['business_address']) !== '' || trim((string)$siteSettings['business_contract']) !== ''): ?>
         <details class="quote-business-conditions">
             <summary>Dirección y condiciones del servicio</summary>
-            <?php if (trim((string)$siteSettings['business_address']) !== ''): ?><p><strong>Dirección:</strong> <?= e($siteSettings['business_address']) ?></p><?php endif; ?>
+            <?php if (trim((string)$siteSettings['business_address']) !== ''): ?><p><strong>Dirección:</strong> <?php if (filter_var($siteSettings['business_address'], FILTER_VALIDATE_URL)): ?><a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Abrir ubicación</a><?php else: ?><?= e($siteSettings['business_address']) ?> · <a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Cómo llegar</a><?php endif; ?></p><?php endif; ?>
             <?php if (trim((string)$siteSettings['business_contract']) !== ''): ?><p><?= nl2br(e($siteSettings['business_contract'])) ?></p><?php endif; ?>
         </details>
     <?php endif; ?>

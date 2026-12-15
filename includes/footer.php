@@ -1,4 +1,16 @@
-<footer class="site-footer"><a class="brand footer-brand" href="<?= e(($base ?? '') . 'index.php') ?>"><img src="<?= e($brandLogoSrc ?? (($base ?? '') . 'assets/images/logo-ludeno-oficial.png')) ?>" alt="Lúdeno"></a><p>Diseñamos muebles para espacios que se sienten como hogar.</p><?php if (!empty($siteSettings['business_address'])): ?><p><?= e($siteSettings['business_address']) ?></p><?php endif; ?><nav class="footer-social-links" aria-label="Redes sociales de Lúdeno"><?php foreach (['facebook_url'=>'Facebook','tiktok_url'=>'TikTok','instagram_url'=>'Instagram','youtube_url'=>'YouTube','website_url'=>'Sitio web'] as $key=>$label): if (empty($siteSettings[$key])) continue; ?><a href="<?= e($siteSettings[$key]) ?>" target="_blank" rel="noopener noreferrer"><?= e($label) ?></a><?php endforeach; ?></nav><span>© <?= date('Y') ?> Lúdeno · Diseño a tu medida.</span></footer>
+<footer class="site-footer">
+    <a class="brand footer-brand" href="<?= e(($base ?? '') . 'index.php') ?>"><img src="<?= e($brandLogoSrc ?? (($base ?? '') . 'assets/images/logo-ludeno-oficial.png')) ?>" alt="Lúdeno"></a>
+    <p>Diseñamos muebles para espacios que se sienten como hogar.</p>
+    <nav class="footer-social-links" aria-label="Redes sociales y ubicación de Lúdeno">
+        <?php foreach (['facebook_url' => 'Facebook', 'tiktok_url' => 'TikTok', 'instagram_url' => 'Instagram', 'youtube_url' => 'YouTube'] as $key => $label): ?>
+            <?php if (!empty($siteSettings[$key])): ?><a href="<?= e($siteSettings[$key]) ?>" target="_blank" rel="noopener noreferrer"><?= e($label) ?></a><?php endif; ?>
+        <?php endforeach; ?>
+        <?php $directionsUrl = ludeno_business_directions_url((string)($siteSettings['business_address'] ?? '')); ?>
+        <?php if ($directionsUrl !== ''): ?><a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Cómo llegar</a><?php endif; ?>
+        <?php if (!empty($siteSettings['website_url'])): ?><a href="<?= e($siteSettings['website_url']) ?>" target="_blank" rel="noopener noreferrer">Sitio web</a><?php endif; ?>
+    </nav>
+    <span>© <?= date('Y') ?> Lúdeno · Diseño a tu medida.</span>
+</footer>
 <?php if (!($admin ?? false) && basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin'): ?>
     <?php
     $whatsappMessage = isset($project['title'])

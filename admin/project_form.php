@@ -9,6 +9,9 @@ $returnCategory = $_POST['return_category'] ?? $_GET['categoria'] ?? '';
 $returnToCatalogQuotes = $returnSection === 'catalog-quotes';
 $returnToServiceSettings = ($_POST['return_to'] ?? $_GET['return_to'] ?? '') === 'service-settings';
 $returnServiceCategoryId = max(0, (int)($_POST['service_category_id'] ?? $_GET['categoria_id'] ?? 0));
+if ($returnToServiceSettings && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('catalog_quote_form.php?mode=service&categoria_id=' . $returnServiceCategoryId . ($id > 0 ? '&id=' . $id : ''));
+}
 $project = [
     'title' => '', 'slug' => '', 'room' => 'Cocina', 'short_description' => '',
     'description' => '', 'image_url' => '', 'proposal_one_url' => '',

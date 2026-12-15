@@ -28,19 +28,24 @@ $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 <?php if ($metaImage !== ''): ?><meta name="twitter:image" content="<?= e($metaImage) ?>"><?php endif; ?>
 <meta name="description" content="<?= e($description ?? 'Diseño de muebles a medida para transformar tus espacios. Descubre las propuestas de Lúdeno.') ?>">
 <title><?= e($title ?? APP_NAME) ?></title>
+<link rel="icon" href="<?= e(preg_match('~^(?:https?:)?//~i', $brandLogoPath) ? $brandLogoPath : public_url($brandLogoPath)) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css')) ?>">
-<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css') ?>">
+<link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/logo.css?v=' . filemtime(__DIR__ . '/../assets/css/logo.css')) ?>">
 <link rel="stylesheet" href="<?= e(($base ?? '') . 'assets/css/professional.css?v=' . filemtime(__DIR__ . '/../assets/css/professional.css')) ?>">
 <?php
 $paletteDefinition = ludeno_color_palettes()[$siteSettings['color_palette']];
 $paletteColors = $paletteDefinition['colors'];
-$themeTokens = ['--deep' => $paletteColors[0], '--teal' => $paletteColors[1], '--gold' => $paletteColors[1], '--orange' => $paletteColors[1], '--mint' => $paletteColors[2], '--sky' => $paletteColors[3], '--cream' => $paletteColors[2], '--ink' => $paletteColors[0], '--line' => $paletteColors[2], '--white' => $paletteColors[4]];
+$themeTokens = ['--deep' => $paletteColors[0], '--teal' => $paletteColors[1], '--gold' => $paletteColors[1], '--orange' => $paletteColors[1], '--mint' => $paletteColors[2], '--sky' => $paletteColors[3], '--cream' => $paletteColors[2], '--ink' => $paletteColors[0], '--line' => $paletteColors[5] ?? $paletteColors[2], '--white' => $paletteColors[4]];
+$adminTokens = $siteSettings['color_palette'] === 'ludeno'
+    ? ['--admin-blue-1' => '#0b365a', '--admin-blue-2' => '#14618b', '--admin-cyan-1' => '#0785ab', '--admin-cyan-2' => '#35a9c1', '--admin-tint-1' => '#eaf3fa', '--admin-tint-2' => '#e1f2fa', '--admin-tint-3' => '#def4f8', '--admin-tint-4' => '#e8f9fa']
+    : ['--admin-blue-1' => $paletteColors[0], '--admin-blue-2' => $paletteColors[3], '--admin-cyan-1' => $paletteColors[1], '--admin-cyan-2' => $paletteColors[3], '--admin-tint-1' => $paletteColors[2], '--admin-tint-2' => $paletteColors[5] ?? $paletteColors[2], '--admin-tint-3' => $paletteColors[4], '--admin-tint-4' => $paletteColors[2]];
+$themeTokens = array_merge($themeTokens, $adminTokens);
 ?>
 <style>
-:root{<?php foreach ($themeTokens as $token => $value): ?><?= $token ?>:<?= e($value) ?>;<?php endforeach; ?>--admin-blue-1:#0b365a;--admin-blue-2:#14618b;--admin-cyan-1:#0785ab;--admin-cyan-2:#35a9c1;--admin-tint-1:#eaf3fa;--admin-tint-2:#e1f2fa;--admin-tint-3:#def4f8;--admin-tint-4:#e8f9fa}
+:root{<?php foreach ($themeTokens as $token => $value): ?><?= $token ?>:<?= e($value) ?>;<?php endforeach; ?>}
 html,body{background-color:var(--cream)!important;color:var(--ink)!important}
 .navbar,.catalog-card,.related-card,.service-settings-card,.admin-form,.stats,.table-wrap,.proposal-card,.mixed-quote-card{background-color:var(--white)!important}
 .catalog-intro,.catalog-section,.admin-content,.admin-main,.admin-top{background-color:var(--cream)!important}
@@ -65,14 +70,39 @@ html,body{background-color:var(--cream)!important;color:var(--ink)!important}
 .admin-content .button:not(.secondary),.admin-content button[type=submit],.admin-content .catalog-button{border:1px solid var(--admin-blue-2)!important;border-radius:4px!important;background:linear-gradient(115deg,var(--admin-blue-2),var(--admin-blue-1))!important;color:var(--white)!important;box-shadow:0 3px 9px rgba(20,48,69,.12)}
 .admin-content .button.secondary,.admin-content .category-delete-toggle,.admin-content .proposal-remove,.admin-content .mixed-quote-remove{border:1px solid var(--admin-blue-2)!important;border-radius:4px!important;background:linear-gradient(115deg,var(--white),var(--admin-tint-1))!important;color:var(--deep)!important}
 .admin-module-link{border:1px solid rgba(255,255,255,.35)!important;border-radius:4px!important;color:var(--white)!important}
+<?php if ($siteSettings['color_palette'] === 'ludeno'): ?>
 .admin-module-link:nth-child(1){background:linear-gradient(110deg,var(--admin-blue-1),#15527b)!important}
 .admin-module-link:nth-child(2){background:linear-gradient(110deg,#135579,var(--admin-blue-2))!important}
 .admin-module-link:nth-child(3){background:linear-gradient(110deg,var(--admin-cyan-1),#16a8c6)!important}
 .admin-module-link:nth-child(4){background:linear-gradient(110deg,var(--admin-cyan-2),#65c6d8)!important}
+<?php else: ?>
+.admin-module-link:nth-child(1){background:linear-gradient(110deg,var(--admin-blue-1),var(--admin-blue-2))!important}
+.admin-module-link:nth-child(2){background:linear-gradient(110deg,var(--admin-blue-2),var(--admin-cyan-1))!important}
+.admin-module-link:nth-child(3){background:linear-gradient(110deg,var(--admin-cyan-1),var(--admin-cyan-2))!important}
+.admin-module-link:nth-child(4){background:linear-gradient(110deg,var(--admin-cyan-2),var(--admin-tint-2))!important}
+<?php endif; ?>
 .admin-module-link.active{box-shadow:0 4px 12px rgba(9,43,67,.22)!important;filter:saturate(1.08)}
 .auth-page .auth-box{border:1px solid var(--sky);border-top:3px solid var(--sky);border-radius:4px;background:linear-gradient(120deg,var(--white),var(--cream))}
 .auth-page .auth-box input{border:1px solid var(--sky);border-radius:4px;background:linear-gradient(120deg,var(--white),var(--cream))}
 .auth-page .auth-box .button{border:1px solid var(--sky);border-radius:4px;background:linear-gradient(115deg,var(--sky),var(--deep));color:var(--white)}
+<?php if ($siteSettings['color_palette'] !== 'ludeno'): ?>
+.proposal-view .navbar{background:var(--deep)!important;border-color:var(--gold)!important}
+.proposal-view .detail-page{background:var(--cream)!important}
+.proposal-view .proposal-board{background:linear-gradient(135deg,var(--white),var(--mint))!important;border-color:var(--sky)!important}
+.proposal-view .gallery-project-heading .eyebrow{color:var(--teal)!important}
+.proposal-view .gallery-project-price,.proposal-view .gallery-slide-price{background:var(--deep)!important;border-color:var(--sky)!important;border-left-color:var(--gold)!important;color:var(--white)!important}
+.proposal-view .gallery-project-price small,.proposal-view .gallery-project-price strong,.proposal-view .gallery-slide-price span{color:var(--gold)!important}
+.quote-whatsapp-cta{background:linear-gradient(110deg,var(--deep),var(--sky))!important;border-color:var(--gold)!important;color:var(--white)!important}
+.proposal-view .gallery-slide{background:var(--deep)!important;border-color:var(--sky)!important}
+.proposal-view .quote-social-links{border-color:var(--line)!important}
+.mixed-quote-public-layout{background:var(--cream)!important}
+.mixed-quote-public-view .mixed-quote-proposal,.mixed-quote-public-view .mixed-quote-view-item,.catalog-quote-client-preview{background:var(--white)!important;border-color:var(--sky)!important}
+.mixed-quote-public-view .mixed-quote-notes,.catalog-image-crop-dialog{background:var(--mint)!important;border-color:var(--sky)!important}
+.mixed-quote-public-view .mixed-carousel-slide figcaption,.mixed-quote-public-view .mixed-item-carousel-controls>button{background:var(--deep)!important;border-color:var(--sky)!important;color:var(--gold)!important}
+.service-logo-preview{background:var(--cream)!important;border-color:var(--sky)!important}
+.service-logo-scale-control input[type=range]{accent-color:var(--teal)}
+@media(max-width:700px){.navbar{background:var(--deep)!important;border-color:var(--gold)!important}.header-search-label{background:var(--white)!important}.header-search-label svg{color:var(--deep)!important}.catalog-hero{background:var(--deep)!important}}
+<?php endif; ?>
 .admin-content .catalog-category-picker-heading{border-color:var(--admin-blue-2)!important;background:linear-gradient(120deg,var(--white),var(--admin-tint-1))!important}
 .admin-content .catalog-quote-group{border:1px solid var(--admin-blue-2)!important;border-top:3px solid var(--admin-blue-2)!important;border-radius:4px!important}
 .admin-content .catalog-quote-group:nth-child(4n+1){background:linear-gradient(115deg,var(--white),var(--admin-tint-1))!important}
@@ -80,15 +110,25 @@ html,body{background-color:var(--cream)!important;color:var(--ink)!important}
 .admin-content .catalog-quote-group:nth-child(4n+3){background:linear-gradient(115deg,var(--white),var(--admin-tint-3))!important}
 .admin-content .catalog-quote-group:nth-child(4n){background:linear-gradient(115deg,var(--white),var(--admin-tint-4))!important}
 .service-settings-tile,.service-settings-tile:hover{color:var(--white)!important}
-.service-settings-dashboard .tile-prices{background:linear-gradient(135deg,var(--admin-blue-1),#15527b)!important}
-.service-settings-dashboard .tile-specs{background:linear-gradient(135deg,#135579,var(--admin-blue-2))!important}
-.service-settings-dashboard .tile-add{background:linear-gradient(135deg,var(--admin-cyan-1),#16a8c6)!important}
-.service-settings-dashboard .tile-business{background:linear-gradient(135deg,var(--admin-cyan-2),#65c6d8)!important}
-.service-settings-dashboard .tile-services{background:linear-gradient(135deg,var(--admin-blue-1),#15527b)!important}
-.service-settings-dashboard .tile-order{background:linear-gradient(135deg,#135579,var(--admin-blue-2))!important}
-.service-settings-dashboard .tile-logo{background:linear-gradient(135deg,var(--admin-cyan-1),#16a8c6)!important}
+<?php if ($siteSettings['color_palette'] === 'ludeno'): ?>
+.service-settings-dashboard .tile-prices{background:linear-gradient(145deg,#16a34a,#22c55e)!important;color:#fff!important}
+.service-settings-dashboard .tile-specs{background:linear-gradient(145deg,#d1a923,#ead46a)!important;color:#292516!important}
+.service-settings-dashboard .tile-add{background:linear-gradient(145deg,#c92c3a,#e64a55)!important;color:#fff!important}
+.service-settings-dashboard .tile-business{background:linear-gradient(145deg,#087bb8,#25a1d0)!important;color:#fff!important}
+.service-settings-dashboard .tile-services{background:linear-gradient(145deg,#7549bc,#9771d3)!important;color:#fff!important}
+.service-settings-dashboard .tile-order{background:linear-gradient(145deg,#bca22b,#e0c849)!important;color:#302910!important}
+.service-settings-dashboard .tile-logo{background:linear-gradient(145deg,#58372b,#80533c)!important;color:#fff!important}
+<?php else: ?>
+.service-settings-dashboard .tile-prices{background:linear-gradient(145deg,var(--admin-cyan-1),var(--admin-cyan-2))!important;color:var(--white)!important}
+.service-settings-dashboard .tile-specs{background:linear-gradient(145deg,var(--gold),var(--sky))!important;color:var(--deep)!important}
+.service-settings-dashboard .tile-add{background:linear-gradient(145deg,var(--deep),var(--teal))!important;color:var(--white)!important}
+.service-settings-dashboard .tile-business{background:linear-gradient(145deg,var(--sky),var(--deep))!important;color:var(--white)!important}
+.service-settings-dashboard .tile-services{background:linear-gradient(145deg,var(--teal),var(--sky))!important;color:var(--white)!important}
+.service-settings-dashboard .tile-order{background:linear-gradient(145deg,var(--deep),var(--sky))!important;color:var(--white)!important}
+.service-settings-dashboard .tile-logo{background:linear-gradient(145deg,var(--deep),var(--teal))!important;color:var(--white)!important}
+<?php endif; ?>
 </style>
-</head><body<?= !empty($proposalPage) ? ' class="proposal-view"' : '' ?>>
+</head><body<?= !empty($proposalPage) ? ' class="proposal-view"' : '' ?> style="--ludeno-logo-scale:<?= e((string)((int)$siteSettings['logo_scale'] / 100)) ?>">
 <?php if (!($admin ?? false) && basename(dirname($_SERVER['SCRIPT_NAME'] ?? '')) !== 'admin'): ?>
 <nav class="navbar" aria-label="Navegación principal">
     <a class="logo-link" href="<?= e(($base ?? '') . 'index.php') ?>"><img class="logo-image" src="<?= e($brandLogoSrc) ?>" alt="Lúdeno Ingeniería en Vidrio y Aluminio"></a>
