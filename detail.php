@@ -67,13 +67,13 @@ $quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((str
 $siteSettings = ludeno_site_settings();
 $directionsUrl = ludeno_business_directions_url((string)$siteSettings['business_address']);
 $socialIcons = array_filter([
-    'WhatsApp' => ['class' => 'whatsapp', 'icon' => 'WA', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre ' . $project['title'] . '.')],
-    'Facebook' => ['class' => 'facebook', 'icon' => 'f', 'url' => $siteSettings['facebook_url']],
-    'TikTok' => ['class' => 'tiktok', 'icon' => '♪', 'url' => $siteSettings['tiktok_url']],
-    'Instagram' => ['class' => 'instagram', 'icon' => '◎', 'url' => $siteSettings['instagram_url']],
-    'YouTube' => ['class' => 'youtube', 'icon' => '▶', 'url' => $siteSettings['youtube_url']],
-    'Cómo llegar' => ['class' => 'directions', 'icon' => '⌖', 'url' => $directionsUrl],
-    'Web' => ['class' => 'web', 'icon' => '⌂', 'url' => $siteSettings['website_url'] ?: public_url('index.php')],
+    'WhatsApp' => ['class' => 'whatsapp', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre ' . $project['title'] . '.')],
+    'Facebook' => ['class' => 'facebook', 'url' => $siteSettings['facebook_url']],
+    'TikTok' => ['class' => 'tiktok', 'url' => $siteSettings['tiktok_url']],
+    'Instagram' => ['class' => 'instagram', 'url' => $siteSettings['instagram_url']],
+    'YouTube' => ['class' => 'youtube', 'url' => $siteSettings['youtube_url']],
+    'Cómo llegar' => ['class' => 'directions', 'url' => $directionsUrl],
+    'Web' => ['class' => 'web', 'url' => $siteSettings['website_url'] ?: public_url('index.php')],
 ], static fn($social) => trim((string)$social['url']) !== '');
 $relatedProjects = [];
 $relatedLabel = $project['category_name'] ?: $project['room'];
@@ -138,7 +138,7 @@ include __DIR__ . '/includes/header.php';
             <nav class="quote-social-links" aria-label="Redes y página web de Lúdeno">
                 <?php foreach ($socialIcons as $network => $socialIcon): ?>
                     <a class="quote-social-item quote-social-<?= e($socialIcon['class']) ?>" href="<?= e($socialIcon['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir <?= e($network) ?> de Lúdeno" title="<?= e($network) ?>">
-                        <span class="quote-social-icon" aria-hidden="true"><?= e($socialIcon['icon']) ?></span>
+                        <span class="quote-social-icon"><?= ludeno_social_icon_svg($socialIcon['class']) ?></span>
                     </a>
                 <?php endforeach; ?>
             </nav>

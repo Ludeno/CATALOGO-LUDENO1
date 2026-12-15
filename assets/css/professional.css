@@ -1814,6 +1814,10 @@ tbody tr:hover {
   font-weight: 800;
   line-height: 1;
 }
+.quote-social-icon svg { display: block; width: 19px; height: 19px; fill: currentColor; }
+.quote-social-tiktok .quote-social-icon svg { width: 20px; height: 20px; }
+.quote-social-instagram .quote-social-icon svg { width: 19px; height: 19px; }
+.quote-social-youtube .quote-social-icon svg { width: 20px; height: 20px; }
 
 .quote-social-whatsapp {
   border-color: #25d366;
@@ -2548,6 +2552,8 @@ tbody tr:hover {
 .footer-brand img { display: block; width: 150px; height: 58px; object-fit: contain; }
 .footer-social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: .7rem 0; }
 .footer-social-links a { color: var(--gold); font-size: .82rem; font-weight: 700; }
+.footer-social-links a.quote-social-item { width: 36px; height: 36px; padding: 0; color: #fff; text-decoration: none; }
+.footer-social-links a.quote-social-item:hover { color: #fff; transform: translateY(-2px); }
 .service-settings-card .hidden { display: none; }
 .admin-brand { display: flex; width: 100%; align-items: center; justify-content: center; gap: 0; background: none!important; }
 .admin-brand img { display: block; width: 100%; max-width: 220px; height: 76px; object-fit: contain; object-position: center; }

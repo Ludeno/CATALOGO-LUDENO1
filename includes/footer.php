@@ -2,12 +2,18 @@
     <a class="brand footer-brand" href="<?= e(($base ?? '') . 'index.php') ?>"><img src="<?= e($brandLogoSrc ?? (($base ?? '') . 'assets/images/logo-ludeno-oficial.png')) ?>" alt="Lúdeno"></a>
     <p>Diseñamos muebles para espacios que se sienten como hogar.</p>
     <nav class="footer-social-links" aria-label="Redes sociales y ubicación de Lúdeno">
-        <?php foreach (['facebook_url' => 'Facebook', 'tiktok_url' => 'TikTok', 'instagram_url' => 'Instagram', 'youtube_url' => 'YouTube'] as $key => $label): ?>
-            <?php if (!empty($siteSettings[$key])): ?><a href="<?= e($siteSettings[$key]) ?>" target="_blank" rel="noopener noreferrer"><?= e($label) ?></a><?php endif; ?>
+        <?php foreach ([
+            'WhatsApp' => ['class' => 'whatsapp', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre los muebles de Lúdeno.')],
+            'Facebook' => ['class' => 'facebook', 'url' => $siteSettings['facebook_url']],
+            'TikTok' => ['class' => 'tiktok', 'url' => $siteSettings['tiktok_url']],
+            'Instagram' => ['class' => 'instagram', 'url' => $siteSettings['instagram_url']],
+            'YouTube' => ['class' => 'youtube', 'url' => $siteSettings['youtube_url']],
+        ] as $label => $social): ?>
+            <?php if (!empty($social['url'])): ?><a class="quote-social-item quote-social-<?= e($social['class']) ?>" href="<?= e($social['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir <?= e($label) ?> de Lúdeno" title="<?= e($label) ?>"><span class="quote-social-icon"><?= ludeno_social_icon_svg($social['class']) ?></span></a><?php endif; ?>
         <?php endforeach; ?>
         <?php $directionsUrl = ludeno_business_directions_url((string)($siteSettings['business_address'] ?? '')); ?>
-        <?php if ($directionsUrl !== ''): ?><a href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer">Cómo llegar</a><?php endif; ?>
-        <?php if (!empty($siteSettings['website_url'])): ?><a href="<?= e($siteSettings['website_url']) ?>" target="_blank" rel="noopener noreferrer">Sitio web</a><?php endif; ?>
+        <?php if ($directionsUrl !== ''): ?><a class="quote-social-item quote-social-directions" href="<?= e($directionsUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar a Lúdeno" title="Cómo llegar"><span class="quote-social-icon"><?= ludeno_social_icon_svg('directions') ?></span></a><?php endif; ?>
+        <?php if (!empty($siteSettings['website_url'])): ?><a class="quote-social-item quote-social-web" href="<?= e($siteSettings['website_url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Página web de Lúdeno" title="Página web"><span class="quote-social-icon"><?= ludeno_social_icon_svg('web') ?></span></a><?php endif; ?>
     </nav>
     <span>© <?= date('Y') ?> Lúdeno · Diseño a tu medida.</span>
 </footer>
