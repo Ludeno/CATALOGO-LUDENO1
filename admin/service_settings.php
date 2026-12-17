@@ -52,6 +52,20 @@ function save_service_logo(array $file): string
     return 'image.php?id=' . $id;
 }
 
+function save_service_app_icon(array $file): array
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('No se pudo cargar el ícono de la app. Intenta seleccionar la imagen nuevamente.');
+    }
+
+    $imageSize = getimagesize((string)($file['tmp_name'] ?? ''));
+    if (!is_array($imageSize) || $imageSize[0] !== $imageSize[1] || $imageSize[0] < 192) {
+        throw new RuntimeException('El ícono de la app debe ser cuadrado y medir al menos 192 × 192 px.');
+    }
+
+    return [$imageSize[0] . 'x' . $imageSize[1], save_service_logo($file)];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
     $returnPanel = '';
@@ -69,9 +83,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ensure_service_logo_storage();
                 $logo = save_service_logo($_FILES['logo_file']);
             }
+            $appIcon = ludeno_site_settings()['app_icon_image'];
+            $appIconSize = ludeno_site_settings()['app_icon_size'];
+            if (($_FILES['app_icon_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                ensure_service_logo_storage();
+                [$appIconSize, $appIcon] = save_service_app_icon($_FILES['app_icon_file']);
+            }
             save_service_setting('color_palette', $palette);
             save_service_setting('logo_image', $logo);
             save_service_setting('logo_scale', (string)$logoScale);
+            save_service_setting('app_icon_image', $appIcon);
+            save_service_setting('app_icon_size', $appIconSize);
             flash('success', 'La imagen del logo y la gama de colores se actualizaron.');
         } elseif ($action === 'add_category') {
             $returnPanel = 'categories';
@@ -166,6 +188,7 @@ if (!is_string($selectedPanel) || !in_array($selectedPanel, $availablePanels, tr
 $focusCategoryId = max(0, (int)($_GET['categoria_id'] ?? 0));
 $panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden'];
 $logoSrc = str_starts_with((string)$settings['logo_image'], 'image.php?') || str_starts_with((string)$settings['logo_image'], 'assets/') ? '../' . $settings['logo_image'] : $settings['logo_image'];
+$appIconSrc = str_starts_with((string)$settings['app_icon_image'], 'image.php?') || str_starts_with((string)$settings['app_icon_image'], 'assets/') ? '../' . $settings['app_icon_image'] : $settings['app_icon_image'];
 $title = 'Actualización de datos de servicios';
 $base = '../';
 $activeAdminMenu = 'service-updates';
@@ -199,6 +222,18 @@ include __DIR__ . '/../includes/header.php';
                         <span><small>Más pequeño</small><small>Más grande</small></span>
                     </label>
                 </div><div class="service-logo-preview"><span>Vista del tamaño en todo el sitio</span><img class="logo-image" id="serviceLogoPreview" src="<?= e($logoSrc) ?>" alt="Logo actual de Lúdeno"></div></div>
+                <div class="service-app-icon-editor">
+                    <div>
+                        <label for="serviceAppIconFile">Ícono de la aplicación
+                            <input id="serviceAppIconFile" type="file" name="app_icon_file" accept="image/jpeg,image/png,image/webp,image/gif">
+                        </label>
+                        <small>Imagen cuadrada de al menos 192 × 192 px. Solo cambia el ícono al abrir o instalar la app; no modifica el logo del sitio.</small>
+                    </div>
+                    <div class="service-app-icon-preview">
+                        <span>Vista del ícono de la app</span>
+                        <img id="serviceAppIconPreview" src="<?= e($appIconSrc) ?>" alt="Ícono actual de la aplicación Lúdeno">
+                    </div>
+                </div>
                 <fieldset class="palette-picker"><legend>Elegir gama de colores</legend><div class="palette-grid">
                     <?php foreach ($palettes as $key => $palette): ?>
                         <label class="palette-option<?= $settings['color_palette'] === $key ? ' selected' : '' ?>">
@@ -451,6 +486,12 @@ serviceLogoScale?.addEventListener('input', () => {
 serviceLogoFile?.addEventListener('change', () => {
     const file = serviceLogoFile.files?.[0];
     if (file && serviceLogoPreview) serviceLogoPreview.src = URL.createObjectURL(file);
+});
+const serviceAppIconFile = document.getElementById('serviceAppIconFile');
+const serviceAppIconPreview = document.getElementById('serviceAppIconPreview');
+serviceAppIconFile?.addEventListener('change', () => {
+    const file = serviceAppIconFile.files?.[0];
+    if (file && serviceAppIconPreview) serviceAppIconPreview.src = URL.createObjectURL(file);
 });
 </script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

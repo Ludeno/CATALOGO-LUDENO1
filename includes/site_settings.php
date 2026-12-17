@@ -38,7 +38,7 @@ function ludeno_site_settings(): array
 {
     static $settings = null;
     if ($settings !== null) return $settings;
-    $settings = ['color_palette' => 'ludeno', 'logo_image' => 'assets/images/logo-ludeno-oficial.png', 'logo_scale' => '100', 'business_address' => '', 'business_contract' => '', 'whatsapp_url' => '', 'facebook_url' => '', 'tiktok_url' => '', 'instagram_url' => '', 'youtube_url' => '', 'website_url' => ''];
+    $settings = ['color_palette' => 'ludeno', 'logo_image' => 'assets/images/logo-ludeno-oficial.png', 'logo_scale' => '100', 'app_icon_image' => 'assets/images/logo-ludeno-oficial.png', 'app_icon_size' => '', 'business_address' => '', 'business_contract' => '', 'whatsapp_url' => '', 'facebook_url' => '', 'tiktok_url' => '', 'instagram_url' => '', 'youtube_url' => '', 'website_url' => ''];
     try {
         foreach (db()->query('SELECT setting_key, setting_value FROM site_settings')->fetchAll() as $setting) {
             if (array_key_exists((string)$setting['setting_key'], $settings) && $setting['setting_value'] !== null && $setting['setting_value'] !== '') {

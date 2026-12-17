@@ -2499,6 +2499,13 @@ tbody tr:hover {
 .service-logo-editor small { display: block; margin-top: .35rem; color: #68757e; }
 .service-logo-preview { display: grid; min-height: 120px; gap: .5rem; place-items: center; padding: .7rem; border: 1px dashed #d3c89c; border-radius: 10px; background: #f7f4ec; color: #64717a; font-size: .78rem; }
 .service-logo-preview img { display: block; width: min(100%, 240px); height: 74px; object-fit: contain; }
+.service-app-icon-editor { display: grid; grid-template-columns: minmax(220px, 1fr) 180px; gap: 1rem; align-items: center; margin: 1rem 0; padding: 1rem; border: 1px solid var(--admin-blue-2, #14618b); border-radius: 8px; background: linear-gradient(120deg, #fff, #eaf3fa); }
+.service-app-icon-editor label { display: grid; gap: .45rem; font-weight: 700; }
+.service-app-icon-editor input[type="file"] { max-width: 100%; padding: .6rem; border: 1px solid #d3d8dc; border-radius: 6px; background: #fff; }
+.service-app-icon-editor small { display: block; margin-top: .4rem; color: #68757e; line-height: 1.5; }
+.service-app-icon-preview { display: grid; justify-items: center; gap: .5rem; color: #64717a; font-size: .78rem; text-align: center; }
+.service-app-icon-preview img { width: 112px; height: 112px; padding: 8px; border: 1px solid #d3d8dc; border-radius: 24px; background: #fff; object-fit: contain; }
+@media (max-width: 600px) { .service-app-icon-editor { grid-template-columns: 1fr; } }
 .palette-picker { margin: 1.25rem 0; border: 0; padding: 0; }
 .palette-picker legend { margin-bottom: .7rem; color: #17344a; font-weight: 800; }
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .7rem; }

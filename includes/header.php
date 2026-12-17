@@ -29,6 +29,7 @@ $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 <meta name="description" content="<?= e($description ?? 'Diseño de muebles a medida para transformar tus espacios. Descubre las propuestas de Lúdeno.') ?>">
 <title><?= e($title ?? APP_NAME) ?></title>
 <link rel="icon" href="<?= e(preg_match('~^(?:https?:)?//~i', $brandLogoPath) ? $brandLogoPath : public_url($brandLogoPath)) ?>">
+<link rel="manifest" href="<?= e(public_url('manifest.php')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
