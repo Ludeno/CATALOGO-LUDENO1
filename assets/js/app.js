@@ -63,7 +63,7 @@ const categoryFromQuery = query => {
     return null;
 };
 
-const filterCatalog = () => {
+const filterCatalog = (animateResults = false) => {
     const query = normalizeSearchText(catalogSearch?.value.trim() || '');
     const categoryMatch = categoryFromQuery(query);
     const selectedCategory = categoryMatch && !categoryOverride ? categoryMatch.id : activeCategory;
@@ -74,7 +74,14 @@ const filterCatalog = () => {
         const matchesCategory = selectedCategory === 'all' || card.dataset.category === selectedCategory;
         const matchesSearch = !searchQuery || normalizeSearchText(card.dataset.search || '').includes(searchQuery);
         card.hidden = !(matchesCategory && matchesSearch);
-        if (!card.hidden) visibleCount++;
+        card.classList.remove('catalog-filter-enter');
+        if (!card.hidden) {
+            if (animateResults) {
+                card.style.setProperty('--filter-index', String(Math.min(visibleCount, 8)));
+                requestAnimationFrame(() => card.classList.add('catalog-filter-enter'));
+            }
+            visibleCount++;
+        }
     });
 
     catalogFilters.forEach(button => {
@@ -95,7 +102,7 @@ catalogFilters.forEach(button => button.addEventListener('click', () => {
     else if (selectedFilter?.dataset.categorySlug) url.searchParams.set('categoria', selectedFilter.dataset.categorySlug);
     url.hash = 'catalogo';
     window.history.replaceState({}, '', url);
-    filterCatalog();
+    filterCatalog(true);
 }));
 
 catalogSearch?.addEventListener('input', () => {

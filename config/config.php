@@ -130,8 +130,8 @@ function public_preview_image(array $candidates): string
 }
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
-    // Duración temporal para probar el vencimiento automático de la sesión.
-    $sessionLifetime = 60 * 10;
+    
+    $sessionLifetime = 60 * 60 * 24 * 180;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.gc_maxlifetime', (string)$sessionLifetime);

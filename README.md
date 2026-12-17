@@ -103,7 +103,7 @@ Los archivos de base están agrupados por tarea:
 - No compartas ni publiques `.env`, contraseñas, respaldos SQL con datos reales o mensajes de clientes.
 - `assets/uploads/` contiene imágenes existentes como archivos. Haz una copia y consérvala al desplegar una actualización.
 - En Hostinger configura su host MySQL, usuario, contraseña, nombre de base y URL en `.env`. La guía está en `docs/hosting/HOSTINGER.md`.
-- En este entorno local, el tiempo de sesión está configurado temporalmente en **10 minutos para probar el vencimiento**. Ajusta `$sessionLifetime` en `config/config.php` al terminar la prueba.
+- La sesión del administrador y su cookie duran **180 días**. El ajuste está en `$sessionLifetime` dentro de `config/config.php`.
 
 ## Publicación
 

@@ -227,7 +227,8 @@ include __DIR__ . '/../includes/header.php';
                         <label for="serviceAppIconFile">Ícono de la aplicación
                             <input id="serviceAppIconFile" type="file" name="app_icon_file" accept="image/jpeg,image/png,image/webp,image/gif">
                         </label>
-                        <small>La imagen se ajusta automáticamente a un cuadro de 512 × 512 px, completa y sin deformarla. Solo cambia el ícono de la app; no modifica el logo del sitio.</small>
+                        <button class="catalog-image-adjust" id="adjustServiceAppIcon" type="button">Ajustar y recortar imagen</button>
+                        <small>Elige conservar la imagen completa o recortarla al formato cuadrado de la app. Solo cambia el ícono de la app; no modifica el logo del sitio.</small>
                     </div>
                     <div class="service-app-icon-preview">
                         <span>Vista del ícono de la app</span>
@@ -246,6 +247,31 @@ include __DIR__ . '/../includes/header.php';
                 <button class="button" type="submit">Guardar identidad</button>
             </form>
         </section><?php endif; ?>
+        <?php if ($selectedPanel === 'identity'): ?>
+        <dialog class="catalog-image-crop-dialog" id="appIconCropDialog" aria-labelledby="appIconCropTitle">
+            <div class="catalog-quote-preview-toolbar">
+                <strong id="appIconCropTitle">Ajustar ícono de la app</strong>
+                <button type="button" id="closeAppIconCrop" aria-label="Cerrar editor">×</button>
+            </div>
+            <div class="catalog-image-crop-content">
+                <p>Conserva el logo completo o recórtalo. En modo recorte puedes acercarlo y arrastrarlo.</p>
+                <div class="catalog-image-mode-switch" role="group" aria-label="Modo de ajuste del ícono">
+                    <button type="button" data-app-icon-mode="fit" aria-pressed="true">Foto completa</button>
+                    <button type="button" data-app-icon-mode="crop" aria-pressed="false">Recortar imagen</button>
+                </div>
+                <label class="catalog-image-zoom" id="appIconZoomControl" hidden>Acercar imagen
+                    <input type="range" id="appIconZoom" min="1" max="3" value="1" step="0.01">
+                </label>
+                <div class="mixed-crop-stage app-icon-crop-stage" id="appIconCropStage">
+                    <canvas id="appIconCropCanvas" width="512" height="512" aria-label="Vista previa cuadrada del ícono"></canvas>
+                </div>
+                <div class="catalog-image-crop-actions">
+                    <button class="button secondary" type="button" id="cancelAppIconCrop">Cancelar</button>
+                    <button class="button" type="button" id="saveAppIconCrop">Usar esta imagen</button>
+                </div>
+            </div>
+        </dialog>
+        <?php endif; ?>
         <?php if ($selectedPanel === 'categories'): ?><section class="service-settings-card" id="categories">
             <h2>Categorías del catálogo</h2>
             <p>Las categorías nuevas estarán disponibles en el catálogo y al preparar cotizaciones mixtas.</p>
@@ -490,60 +516,157 @@ serviceLogoFile?.addEventListener('change', () => {
 const serviceAppIconFile = document.getElementById('serviceAppIconFile');
 const serviceAppIconPreview = document.getElementById('serviceAppIconPreview');
 const identityForm = serviceAppIconFile?.closest('form');
-let preparedAppIcon = null;
-let appIconFilePrepared = false;
-let appIconProcessing = false;
+const appIconCropDialog = document.getElementById('appIconCropDialog');
+const appIconCropCanvas = document.getElementById('appIconCropCanvas');
+const appIconCropStage = document.getElementById('appIconCropStage');
+const appIconCropContext = appIconCropCanvas?.getContext('2d');
+const appIconCropZoom = document.getElementById('appIconZoom');
+const appIconZoomControl = document.getElementById('appIconZoomControl');
+const appIconModeButtons = [...(appIconCropDialog?.querySelectorAll('[data-app-icon-mode]') || [])];
+const appIconAdjustButton = document.getElementById('adjustServiceAppIcon');
+let appIconSource = null;
+let appIconImage = null;
+let appIconImageRect = null;
+let appIconPointer = null;
+let appIconMode = 'fit';
+let appIconSaved = false;
+let appIconFileReady = false;
+let appIconOriginalPreview = serviceAppIconPreview?.src || '';
+const appIconObjectUrls = new WeakMap();
 
-async function prepareSquareAppIcon(file) {
-    const image = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    canvas.width = 512;
-    canvas.height = 512;
-
-    const scale = Math.min(464 / image.width, 464 / image.height);
-    const width = Math.round(image.width * scale);
-    const height = Math.round(image.height * scale);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, (512 - width) / 2, (512 - height) / 2, width, height);
-    image.close?.();
-
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('No se pudo preparar la imagen.');
-    return { blob, preview: canvas.toDataURL('image/png') };
+function appIconUrlFor(file) {
+    if (!appIconObjectUrls.has(file)) appIconObjectUrls.set(file, URL.createObjectURL(file));
+    return appIconObjectUrls.get(file);
 }
 
-serviceAppIconFile?.addEventListener('change', async () => {
-    const file = serviceAppIconFile.files?.[0];
-    preparedAppIcon = null;
-    appIconFilePrepared = false;
-    if (!file) return;
+function drawAppIconCrop() {
+    if (!appIconImage || !appIconCropCanvas || !appIconCropContext || !appIconCropStage) return;
+    const size = appIconCropCanvas.width = appIconCropCanvas.height = 512;
+    const fit = Math.min(size / appIconImage.naturalWidth, size / appIconImage.naturalHeight);
+    const cover = Math.max(size / appIconImage.naturalWidth, size / appIconImage.naturalHeight);
+    const scale = appIconMode === 'crop' ? cover * (Number(appIconCropZoom.value) || 1) : fit;
+    const imageWidth = appIconImage.naturalWidth * scale;
+    const imageHeight = appIconImage.naturalHeight * scale;
 
-    try {
-        preparedAppIcon = await prepareSquareAppIcon(file);
-        if (serviceAppIconPreview) serviceAppIconPreview.src = preparedAppIcon.preview;
-    } catch {
-        alert('No se pudo leer esa imagen. Prueba con un archivo JPG, PNG o WEBP.');
+    if (!appIconImageRect || appIconMode === 'fit') {
+        appIconImageRect = { x: (size - imageWidth) / 2, y: (size - imageHeight) / 2, width: imageWidth, height: imageHeight };
+    } else {
+        appIconImageRect.width = imageWidth;
+        appIconImageRect.height = imageHeight;
+        appIconImageRect.x = Math.max(size - imageWidth, Math.min(0, appIconImageRect.x));
+        appIconImageRect.y = Math.max(size - imageHeight, Math.min(0, appIconImageRect.y));
+    }
+
+    appIconCropContext.clearRect(0, 0, size, size);
+    appIconCropContext.fillStyle = '#f7f4ec';
+    appIconCropContext.fillRect(0, 0, size, size);
+    appIconCropContext.drawImage(appIconImage, appIconImageRect.x, appIconImageRect.y, imageWidth, imageHeight);
+    appIconCropStage.classList.toggle('is-cropping', appIconMode === 'crop');
+}
+
+function openAppIconCrop(source) {
+    if (!source || !appIconCropDialog) return;
+    appIconSource = source;
+    appIconSaved = false;
+    appIconMode = 'fit';
+    appIconCropZoom.value = '1';
+    appIconZoomControl.hidden = true;
+    appIconImageRect = null;
+    appIconModeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.appIconMode === appIconMode)));
+
+    const image = new Image();
+    appIconImage = image;
+    image.onload = () => {
+        drawAppIconCrop();
+        appIconCropDialog.showModal();
+    };
+    image.onerror = () => alert('No se pudo abrir esa imagen. Prueba con JPG, PNG o WEBP.');
+    image.src = typeof source === 'string' ? source : appIconUrlFor(source);
+}
+
+serviceAppIconFile?.addEventListener('change', () => {
+    const file = serviceAppIconFile.files?.[0];
+    if (!file) return;
+    appIconFileReady = false;
+    openAppIconCrop(file);
+});
+
+appIconAdjustButton?.addEventListener('click', () => {
+    openAppIconCrop(serviceAppIconFile.files?.[0] || serviceAppIconPreview?.src);
+});
+
+appIconModeButtons.forEach(button => button.addEventListener('click', () => {
+    appIconMode = button.dataset.appIconMode;
+    appIconCropZoom.value = '1';
+    appIconZoomControl.hidden = appIconMode !== 'crop';
+    appIconModeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    appIconImageRect = null;
+    drawAppIconCrop();
+}));
+
+appIconCropZoom?.addEventListener('input', () => {
+    appIconImageRect = null;
+    drawAppIconCrop();
+});
+
+appIconCropStage?.addEventListener('pointerdown', event => {
+    if (appIconMode !== 'crop' || !appIconImageRect) return;
+    const bounds = appIconCropCanvas.getBoundingClientRect();
+    appIconPointer = {
+        x: event.clientX,
+        y: event.clientY,
+        scaleX: 512 / bounds.width,
+        scaleY: 512 / bounds.height,
+        rect: { ...appIconImageRect },
+    };
+    appIconCropStage.setPointerCapture(event.pointerId);
+});
+
+appIconCropStage?.addEventListener('pointermove', event => {
+    if (!appIconPointer) return;
+    const dx = (event.clientX - appIconPointer.x) * appIconPointer.scaleX;
+    const dy = (event.clientY - appIconPointer.y) * appIconPointer.scaleY;
+    appIconImageRect = {
+        ...appIconPointer.rect,
+        x: Math.max(512 - appIconPointer.rect.width, Math.min(0, appIconPointer.rect.x + dx)),
+        y: Math.max(512 - appIconPointer.rect.height, Math.min(0, appIconPointer.rect.y + dy)),
+    };
+    drawAppIconCrop();
+});
+
+appIconCropStage?.addEventListener('pointerup', () => { appIconPointer = null; });
+appIconCropStage?.addEventListener('pointercancel', () => { appIconPointer = null; });
+
+document.getElementById('closeAppIconCrop')?.addEventListener('click', () => appIconCropDialog.close());
+document.getElementById('cancelAppIconCrop')?.addEventListener('click', () => appIconCropDialog.close());
+document.getElementById('saveAppIconCrop')?.addEventListener('click', () => {
+    if (!appIconImage || !serviceAppIconFile) return;
+    appIconCropCanvas.toBlob(blob => {
+        if (!blob) return;
+        const file = new File([blob], 'ludeno-app-icon.png', { type: 'image/png' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        serviceAppIconFile.files = transfer.files;
+        appIconFileReady = true;
+        appIconOriginalPreview = URL.createObjectURL(file);
+        serviceAppIconPreview.src = appIconOriginalPreview;
+        appIconSaved = true;
+        appIconCropDialog.close();
+    }, 'image/png');
+});
+
+appIconCropDialog?.addEventListener('close', () => {
+    if (appIconSaved) return;
+    if (serviceAppIconFile.files?.[0] && !appIconFileReady) {
         serviceAppIconFile.value = '';
+        serviceAppIconPreview.src = appIconOriginalPreview;
     }
 });
 
-identityForm?.addEventListener('submit', async event => {
-    if (appIconFilePrepared || !serviceAppIconFile?.files?.[0]) return;
-    event.preventDefault();
-    if (appIconProcessing) return;
-    appIconProcessing = true;
-
-    try {
-        preparedAppIcon ??= await prepareSquareAppIcon(serviceAppIconFile.files[0]);
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([preparedAppIcon.blob], 'ludeno-app-icon.png', { type: 'image/png' }));
-        serviceAppIconFile.files = transfer.files;
-        appIconFilePrepared = true;
-        identityForm.requestSubmit(event.submitter || undefined);
-    } catch {
-        appIconProcessing = false;
-        alert('No se pudo preparar el ícono. Prueba con una imagen JPG, PNG o WEBP.');
+identityForm?.addEventListener('submit', event => {
+    if (serviceAppIconFile.files?.[0] && !appIconFileReady) {
+        event.preventDefault();
+        alert('Primero usa el editor para ajustar o recortar el ícono.');
     }
 });
 </script>

@@ -2505,6 +2505,8 @@ tbody tr:hover {
 .service-app-icon-editor small { display: block; margin-top: .4rem; color: #68757e; line-height: 1.5; }
 .service-app-icon-preview { display: grid; justify-items: center; gap: .5rem; color: #64717a; font-size: .78rem; text-align: center; }
 .service-app-icon-preview img { width: 112px; height: 112px; padding: 8px; border: 1px solid #d3d8dc; border-radius: 24px; background: #fff; object-fit: contain; }
+.app-icon-crop-stage { width: min(100%, 440px); aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: #f7f4ec; }
+#appIconCropCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
 @media (max-width: 600px) { .service-app-icon-editor { grid-template-columns: 1fr; } }
 .palette-picker { margin: 1.25rem 0; border: 0; padding: 0; }
 .palette-picker legend { margin-bottom: .7rem; color: #17344a; font-weight: 800; }
@@ -4259,13 +4261,62 @@ tbody tr:hover {
   }
   .motion-reveal.is-visible { opacity: 1; transform: translate3d(0, 0, 0); will-change: auto; }
   .catalog-card.motion-reveal:hover { transform: translate3d(0, -5px, 0); }
+  .catalog-filter-enter { animation: catalog-filter-in .38s cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--filter-index, 0) * 35ms); }
 }
 @keyframes catalog-rise-in {
   from { opacity: 0; transform: translate3d(0, 18px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+@keyframes catalog-filter-in {
+  from { opacity: .35; transform: translate3d(0, 12px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Polished catalog interactions, keeping the existing Lúdeno palette. */
+.catalog-page .catalog-hero {
+  background: linear-gradient(118deg, var(--deep) 0%, var(--deep) 68%, color-mix(in srgb, var(--deep) 88%, var(--gold)) 100%);
+}
+
+.catalog-page .catalog-card {
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(29, 41, 56, .07);
+}
+
+.catalog-page .catalog-image {
+  overflow: hidden;
+}
+
+.catalog-page .catalog-image::after {
+  position: absolute;
+  inset: 45% 0 0;
+  z-index: 0;
+  background: linear-gradient(180deg, transparent, rgba(23, 42, 65, .16));
+  content: "";
+  pointer-events: none;
+}
+
+.catalog-page .room-badge,
+.catalog-page .proposal-badge {
+  box-shadow: 0 5px 16px rgba(16, 30, 45, .16);
+}
+
+.catalog-page .filter,
+.catalog-page .category-share-button,
+.catalog-page .card-actions a {
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.catalog-page .catalog-image-link:focus-visible,
+.catalog-page .filter:focus-visible,
+.catalog-page .category-share-button:focus-visible,
+.catalog-page .card-actions a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .catalog-page .hero-copy,
   .catalog-page .hero-visual,
-  .motion-reveal { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .motion-reveal,
+  .catalog-filter-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
