@@ -59,8 +59,8 @@ function save_service_app_icon(array $file): array
     }
 
     $imageSize = getimagesize((string)($file['tmp_name'] ?? ''));
-    if (!is_array($imageSize) || $imageSize[0] !== $imageSize[1] || $imageSize[0] < 192) {
-        throw new RuntimeException('El ícono de la app debe ser cuadrado y medir al menos 192 × 192 px.');
+    if (!is_array($imageSize) || $imageSize[0] !== 512 || $imageSize[1] !== 512) {
+        throw new RuntimeException('No se pudo preparar el ícono cuadrado de la app. Vuelve a elegir la imagen.');
     }
 
     return [$imageSize[0] . 'x' . $imageSize[1], save_service_logo($file)];
@@ -227,7 +227,7 @@ include __DIR__ . '/../includes/header.php';
                         <label for="serviceAppIconFile">Ícono de la aplicación
                             <input id="serviceAppIconFile" type="file" name="app_icon_file" accept="image/jpeg,image/png,image/webp,image/gif">
                         </label>
-                        <small>Imagen cuadrada de al menos 192 × 192 px. Solo cambia el ícono al abrir o instalar la app; no modifica el logo del sitio.</small>
+                        <small>La imagen se ajusta automáticamente a un cuadro de 512 × 512 px, completa y sin deformarla. Solo cambia el ícono de la app; no modifica el logo del sitio.</small>
                     </div>
                     <div class="service-app-icon-preview">
                         <span>Vista del ícono de la app</span>
@@ -489,9 +489,62 @@ serviceLogoFile?.addEventListener('change', () => {
 });
 const serviceAppIconFile = document.getElementById('serviceAppIconFile');
 const serviceAppIconPreview = document.getElementById('serviceAppIconPreview');
-serviceAppIconFile?.addEventListener('change', () => {
+const identityForm = serviceAppIconFile?.closest('form');
+let preparedAppIcon = null;
+let appIconFilePrepared = false;
+let appIconProcessing = false;
+
+async function prepareSquareAppIcon(file) {
+    const image = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    canvas.width = 512;
+    canvas.height = 512;
+
+    const scale = Math.min(464 / image.width, 464 / image.height);
+    const width = Math.round(image.width * scale);
+    const height = Math.round(image.height * scale);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, (512 - width) / 2, (512 - height) / 2, width, height);
+    image.close?.();
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('No se pudo preparar la imagen.');
+    return { blob, preview: canvas.toDataURL('image/png') };
+}
+
+serviceAppIconFile?.addEventListener('change', async () => {
     const file = serviceAppIconFile.files?.[0];
-    if (file && serviceAppIconPreview) serviceAppIconPreview.src = URL.createObjectURL(file);
+    preparedAppIcon = null;
+    appIconFilePrepared = false;
+    if (!file) return;
+
+    try {
+        preparedAppIcon = await prepareSquareAppIcon(file);
+        if (serviceAppIconPreview) serviceAppIconPreview.src = preparedAppIcon.preview;
+    } catch {
+        alert('No se pudo leer esa imagen. Prueba con un archivo JPG, PNG o WEBP.');
+        serviceAppIconFile.value = '';
+    }
+});
+
+identityForm?.addEventListener('submit', async event => {
+    if (appIconFilePrepared || !serviceAppIconFile?.files?.[0]) return;
+    event.preventDefault();
+    if (appIconProcessing) return;
+    appIconProcessing = true;
+
+    try {
+        preparedAppIcon ??= await prepareSquareAppIcon(serviceAppIconFile.files[0]);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([preparedAppIcon.blob], 'ludeno-app-icon.png', { type: 'image/png' }));
+        serviceAppIconFile.files = transfer.files;
+        appIconFilePrepared = true;
+        identityForm.requestSubmit(event.submitter || undefined);
+    } catch {
+        appIconProcessing = false;
+        alert('No se pudo preparar el ícono. Prueba con una imagen JPG, PNG o WEBP.');
+    }
 });
 </script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
