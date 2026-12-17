@@ -5,6 +5,9 @@ require_once __DIR__ . '/includes/site_settings.php';
 $settings = ludeno_site_settings();
 $palette = ludeno_color_palettes()[$settings['color_palette']];
 $iconUrl = public_image_url((string)$settings['app_icon_image']);
+if ($iconUrl !== '') {
+    $iconUrl .= (str_contains($iconUrl, '?') ? '&' : '?') . 'v=' . substr(hash('sha256', (string)$settings['app_icon_image']), 0, 12);
+}
 $icon = ['src' => $iconUrl, 'purpose' => 'any'];
 
 if (preg_match('/^\d+x\d+$/', (string)$settings['app_icon_size'])) {

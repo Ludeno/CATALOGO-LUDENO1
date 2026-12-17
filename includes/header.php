@@ -11,6 +11,11 @@ if (isset($ogImage) && $metaImagePath !== '' && !preg_match('~^(?:https?:)?//~i'
     $metaImagePath .= (str_contains($metaImagePath, '?') ? '&' : '?') . 'v=4';
 }
 $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
+$appIconPath = trim((string)($siteSettings['app_icon_image'] ?? '')) ?: $brandLogoPath;
+$appIconUrl = public_image_url($appIconPath);
+if ($appIconUrl !== '') {
+    $appIconUrl .= (str_contains($appIconUrl, '?') ? '&' : '?') . 'v=' . substr(hash('sha256', $appIconPath), 0, 12);
+}
 ?>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lúdeno">
@@ -28,8 +33,9 @@ $metaImage = $metaImagePath !== '' ? public_url($metaImagePath) : '';
 <?php if ($metaImage !== ''): ?><meta name="twitter:image" content="<?= e($metaImage) ?>"><?php endif; ?>
 <meta name="description" content="<?= e($description ?? 'Diseño de muebles a medida para transformar tus espacios. Descubre las propuestas de Lúdeno.') ?>">
 <title><?= e($title ?? APP_NAME) ?></title>
-<link rel="icon" href="<?= e(preg_match('~^(?:https?:)?//~i', $brandLogoPath) ? $brandLogoPath : public_url($brandLogoPath)) ?>">
-<link rel="manifest" href="<?= e(public_url('manifest.php')) ?>">
+<link rel="icon" href="<?= e($appIconUrl) ?>">
+<link rel="apple-touch-icon" href="<?= e($appIconUrl) ?>">
+<link rel="manifest" href="<?= e(public_url('manifest.php')) ?>?v=<?= e(substr(hash('sha256', $appIconPath), 0, 12)) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">

@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             save_service_setting('logo_scale', (string)$logoScale);
             save_service_setting('app_icon_image', $appIcon);
             save_service_setting('app_icon_size', $appIconSize);
-            flash('success', 'La imagen del logo y la gama de colores se actualizaron.');
+            flash('success', 'Se guardaron los cambios del logo, el ícono de la app y la gama de colores.');
         } elseif ($action === 'add_category') {
             $returnPanel = 'categories';
             $name = trim((string)($_POST['category_name'] ?? ''));
@@ -224,11 +224,11 @@ include __DIR__ . '/../includes/header.php';
                 </div><div class="service-logo-preview"><span>Vista del tamaño en todo el sitio</span><img class="logo-image" id="serviceLogoPreview" src="<?= e($logoSrc) ?>" alt="Logo actual de Lúdeno"></div></div>
                 <div class="service-app-icon-editor">
                     <div>
-                        <label for="serviceAppIconFile">Ícono de la aplicación
+                        <label for="serviceAppIconFile">Ícono de la app y del acceso directo
                             <input id="serviceAppIconFile" type="file" name="app_icon_file" accept="image/jpeg,image/png,image/webp,image/gif">
                         </label>
                         <button class="catalog-image-adjust" id="adjustServiceAppIcon" type="button">Ajustar y recortar imagen</button>
-                        <small>Elige conservar la imagen completa o recortarla al formato cuadrado de la app. Solo cambia el ícono de la app; no modifica el logo del sitio.</small>
+                        <small>Selecciona una imagen, ajústala o recórtala y pulsa «Guardar cambios». Esto cambia el ícono de la app y del acceso directo, sin modificar el logo visible del sitio.</small>
                     </div>
                     <div class="service-app-icon-preview">
                         <span>Vista del ícono de la app</span>
@@ -244,7 +244,7 @@ include __DIR__ . '/../includes/header.php';
                         </label>
                     <?php endforeach; ?>
                 </div></fieldset>
-                <button class="button" type="submit">Guardar identidad</button>
+                <button class="button" type="submit">Guardar cambios</button>
             </form>
         </section><?php endif; ?>
         <?php if ($selectedPanel === 'identity'): ?>
