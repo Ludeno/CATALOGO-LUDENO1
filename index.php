@@ -15,13 +15,27 @@ try {
     unset($category);
 }
 $projects = db()->query('SELECT p.*, c.name category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.featured DESC, CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END, p.created_at DESC')->fetchAll();
+$firstProposalImages = [];
+try {
+    $proposalImageRows = db()->query("SELECT project_id, image_url FROM project_proposals WHERE image_url IS NOT NULL AND image_url <> '' ORDER BY project_id, sort_order, id")->fetchAll();
+    foreach ($proposalImageRows as $proposalImageRow) {
+        $projectId = (int)$proposalImageRow['project_id'];
+        if (!isset($firstProposalImages[$projectId])) $firstProposalImages[$projectId] = $proposalImageRow['image_url'];
+    }
+} catch (PDOException $error) {
+    // Usa la primera propuesta heredada si la tabla de propuestas aún no existe.
+}
+foreach ($projects as &$project) {
+    $project['proposal_one_url'] = $firstProposalImages[(int)$project['id']] ?? ($project['proposal_one_url'] ?? '');
+}
+unset($project);
 $projectImageCandidates = [];
 foreach ($projects as $previewProject) {
     $projectImageCandidates[] = $previewProject['proposal_one_url'];
     $projectImageCandidates[] = $previewProject['proposal_two_url'];
 }
 foreach ($projects as $previewProject) {
-    $projectImageCandidates[] = $previewProject['image_url'] ?: $previewProject['proposal_one_url'];
+    $projectImageCandidates[] = $previewProject['proposal_one_url'] ?: $previewProject['image_url'];
 }
 $ogImage = public_preview_image([...$projectImageCandidates, $siteSettings['logo_image']]);
 $requestedCategory = $_GET['categoria'] ?? '';
@@ -61,7 +75,7 @@ include __DIR__ . '/includes/header.php';
     <div class="hero-visual" id="heroCarousel" aria-roledescription="carousel" aria-label="Proyectos destacados">
         <?php if (!empty($projects)): $featuredProject = $projects[0]; ?>
             <a class="hero-visual-image-link" id="heroCarouselImageLink" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
-            <img id="heroCarouselImage" src="<?= e(public_image_url((string)($featuredProject['image_url'] ?: $featuredProject['proposal_one_url']))) ?>" alt="<?= e($featuredProject['title']) ?>">
+            <img id="heroCarouselImage" src="<?= e(public_image_url((string)($featuredProject['proposal_one_url'] ?: $featuredProject['image_url']))) ?>" alt="<?= e($featuredProject['title']) ?>">
             </a>
             <span class="hero-visual-badge">UNA PROPUESTA PARA TI</span>
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
@@ -77,7 +91,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselNext" aria-label="Proyecto siguiente">›</button>
             </div>
-            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)($project['image_url'] ?: $project['proposal_one_url']))], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']))], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
         <?php else: ?>
             <div class="hero-empty" aria-hidden="true">LÚDENO</div>
         <?php endif; ?>
@@ -107,7 +121,7 @@ include __DIR__ . '/includes/header.php';
                 <article class="catalog-card" data-category="<?= (int)$project['category_id'] ?>" data-search="<?= e($project['title'] . ' ' . $project['room'] . ' ' . ($project['category_name'] ?? '') . ' ' . $project['short_description']) ?>">
                     <div class="catalog-image">
                         <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($project['title']) ?>">
-                            <img src="<?= e(public_image_url((string)($project['image_url'] ?: $project['proposal_one_url']))) ?>" alt="<?= e($project['title']) ?>">
+                            <img src="<?= e(public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']))) ?>" alt="<?= e($project['title']) ?>">
                         </a>
                         <span class="room-badge"><?= e(strtoupper($project['room'])) ?></span>
                         <span class="proposal-badge">PROPUESTA</span>

@@ -42,6 +42,20 @@ if (count($categorySlugs) > 1) {
     $projectsQuery->execute([(int)$category['id']]);
 }
 $projects = $projectsQuery->fetchAll();
+$firstProposalImages = [];
+try {
+    $proposalImageRows = db()->query("SELECT project_id, image_url FROM project_proposals WHERE image_url IS NOT NULL AND image_url <> '' ORDER BY project_id, sort_order, id")->fetchAll();
+    foreach ($proposalImageRows as $proposalImageRow) {
+        $projectId = (int)$proposalImageRow['project_id'];
+        if (!isset($firstProposalImages[$projectId])) $firstProposalImages[$projectId] = $proposalImageRow['image_url'];
+    }
+} catch (PDOException $error) {
+    // Usa la primera propuesta heredada si la tabla de propuestas aún no existe.
+}
+foreach ($projects as &$project) {
+    $project['proposal_one_url'] = $firstProposalImages[(int)$project['id']] ?? ($project['proposal_one_url'] ?? '');
+}
+unset($project);
 $returnProjectId = filter_var($_GET['volver'] ?? null, FILTER_VALIDATE_INT) ?: 0;
 $returnMixedToken = $_GET['volver_mixta'] ?? '';
 if (!is_string($returnMixedToken) || !preg_match('/^[A-Za-z0-9_-]{16,64}$/D', $returnMixedToken)) $returnMixedToken = '';
