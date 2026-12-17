@@ -67,7 +67,6 @@ include __DIR__ . '/includes/header.php';
             <a class="hero-visual-card" id="heroCarouselCard" href="detail.php?id=<?= (int)$featuredProject['id'] ?>#proposalIntro">
                 <span>PROYECTO DESTACADO</span>
                 <strong id="heroCarouselTitle"><?= e($featuredProject['title']) ?></strong>
-                <span class="hero-project-price">PRECIO <b id="heroCarouselPrice"><?= number_format((float)$featuredProject['price'], 0, ',', '.') ?> <?= e($featuredProject['currency']) ?></b></span>
             </a>
             <div class="hero-carousel-controls">
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselPrev" aria-label="Proyecto anterior">‹</button>
@@ -78,7 +77,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <button type="button" class="hero-carousel-arrow" id="heroCarouselNext" aria-label="Proyecto siguiente">›</button>
             </div>
-            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)($project['image_url'] ?: $project['proposal_one_url'])), 'price' => number_format((float)$project['price'], 0, ',', '.') . ' ' . $project['currency']], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+            <script type="application/json" id="heroCarouselData"><?= json_encode(array_map(fn($project) => ['id' => (int)$project['id'], 'title' => $project['title'], 'image' => public_image_url((string)($project['image_url'] ?: $project['proposal_one_url']))], $projects), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
         <?php else: ?>
             <div class="hero-empty" aria-hidden="true">LÚDENO</div>
         <?php endif; ?>
@@ -91,16 +90,16 @@ include __DIR__ . '/includes/header.php';
             <p class="eyebrow">02 · PROPUESTAS</p>
             <h2>Encuentra tu<br><em>próximo ambiente.</em></h2>
         </div>
-        <div class="filters">
-            <p class="filters-help">Elige una categoría o comparte el enlace directo con tu cliente.</p>
-            <button class="filter active" data-filter="all" aria-pressed="true">TODOS</button>
-            <?php foreach ($categories as $category): ?>
-                <div class="category-filter-group" style="--category-row:<?= max(3, (int)($category['display_row'] ?: (int)ceil((int)$category['sort_order'] / 3)) + 2) ?>;--category-column:<?= max(1, (int)($category['display_column'] ?: (((int)$category['sort_order'] - 1) % 3 + 1))) ?>;--category-order:<?= max(1, (int)$category['sort_order']) ?>">
-                    <button class="filter" style="--category-row:<?= max(1, (int)($category['display_row'] ?: 1)) ?>;--category-column:<?= max(1, (int)($category['display_column'] ?: 1)) ?>" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
-                    <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">ENVIAR POR WHATSAPP ↗</button>
-                </div>
-            <?php endforeach; ?>
-        </div>
+        <p class="filters-help">Filtra las propuestas por ambiente o comparte una categoría con tu cliente.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Filtrar propuestas por categoría">
+        <button class="filter filter-all active" data-filter="all" aria-pressed="true">TODOS</button>
+        <?php foreach ($categories as $category): ?>
+            <div class="category-filter-group">
+                <button class="filter" data-filter="<?= (int)$category['id'] ?>" data-category-slug="<?= e($category['slug']) ?>" aria-pressed="false"><?= e(strtoupper($category['name'])) ?></button>
+                <button class="share-button category-share-button" type="button" data-share-url="categoria.php?slug=<?= rawurlencode($category['slug']) ?>" data-share-title="<?= e($category['name']) ?>" data-share-message="Propuestas de <?= e(lcfirst($category['name'])) ?> · Lúdeno" aria-label="Enviar categoría <?= e($category['name']) ?> por WhatsApp">WHATSAPP ↗</button>
+            </div>
+        <?php endforeach; ?>
     </div>
     <?php if ($projects): ?>
         <div class="catalog-grid">

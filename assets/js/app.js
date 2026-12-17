@@ -186,7 +186,6 @@ if (heroCarousel) {
     const imageLinkElement = document.querySelector('#heroCarouselImageLink');
     const cardElement = document.querySelector('#heroCarouselCard');
     const titleElement = document.querySelector('#heroCarouselTitle');
-    const priceElement = document.querySelector('#heroCarouselPrice');
     const dotsElement = document.querySelector('#heroCarouselDots');
     const slides = dataElement ? JSON.parse(dataElement.textContent) : [];
     let currentSlide = 0;
@@ -204,7 +203,6 @@ if (heroCarousel) {
             imageElement.alt = slide.title;
             if (imageLinkElement) imageLinkElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             titleElement.textContent = slide.title;
-            if (priceElement) priceElement.textContent = slide.price || '';
             cardElement.href = `detail.php?id=${slide.id}#proposalIntro`;
             dotsElement?.querySelectorAll('.hero-carousel-dot').forEach((dot, dotIndex) => {
                 const active = dotIndex === currentSlide;
@@ -416,4 +414,25 @@ if (whatsappFloat && contactSection && 'IntersectionObserver' in window) {
         whatsappFloat.classList.toggle('is-hidden', entry.isIntersecting);
     });
     contactObserver.observe(contactSection);
+}
+
+// Entrada progresiva del catálogo; el contenido permanece visible si no hay soporte.
+const reduceMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (!reduceMotionPreference.matches && 'IntersectionObserver' in window) {
+    const revealTargets = document.querySelectorAll(
+        '.catalog-intro, .catalog-section > .catalog-heading, .catalog-section > .filters, .catalog-grid > .catalog-card, .catalog-contact > div, .catalog-contact > form'
+    );
+    revealTargets.forEach((element, index) => {
+        element.classList.add('motion-reveal');
+        if (element.matches('.catalog-card')) element.style.setProperty('--motion-delay', `${(index % 3) * 75}ms`);
+    });
+
+    const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+    revealTargets.forEach(element => revealObserver.observe(element));
 }

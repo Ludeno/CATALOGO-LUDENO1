@@ -67,6 +67,16 @@ $ogTitle = 'Lúdeno | ' . $ogProductName . ' · Diseño a medida';
 $ogDescription = 'Propuesta personalizada de ' . $ogProductName . ', diseñada por Lúdeno. Conoce el diseño, sus opciones y precio.';
 $ogUrl = public_url($_SERVER['REQUEST_URI'] ?? '/');
 if ($previewImagePath !== '') $ogImage = public_image_url($previewImagePath);
+$socialSettings = ludeno_site_settings();
+$socialIcons = array_filter([
+    'WhatsApp' => ['class' => 'whatsapp', 'url' => ludeno_whatsapp_link('Hola, quiero información sobre la propuesta de ' . $ogProductName . '.')],
+    'Facebook' => ['class' => 'facebook', 'url' => $socialSettings['facebook_url']],
+    'TikTok' => ['class' => 'tiktok', 'url' => $socialSettings['tiktok_url']],
+    'Instagram' => ['class' => 'instagram', 'url' => $socialSettings['instagram_url']],
+    'YouTube' => ['class' => 'youtube', 'url' => $socialSettings['youtube_url']],
+    'Cómo llegar' => ['class' => 'directions', 'url' => ludeno_business_directions_url((string)$socialSettings['business_address'])],
+    'Web' => ['class' => 'web', 'url' => $socialSettings['website_url'] ?: public_url('index.php')],
+], static fn($social) => trim((string)$social['url']) !== '');
 $title = 'Portafolio de cotización mixta';
 $siteRoot = APP_URL !== '' ? APP_URL : rtrim((string)preg_replace('~/admin$~i', '', public_url('')), '/');
 $base = rtrim($siteRoot, '/') . '/';
@@ -74,15 +84,14 @@ $activeAdminMenu = 'completed-quotes';
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="<?= $isPublicView ? 'mixed-quote-public-layout' : 'admin-layout' ?>">
+    <?php if ($isPublicView): ?><div class="mixed-public-brandbar"><a href="<?= e(public_url('index.php')) ?>" aria-label="Lúdeno, página principal"><img src="<?= e($brandLogoSrc) ?>" alt="Lúdeno"></a></div><?php endif; ?>
     <?php if (!$isPublicView) include __DIR__ . '/partials/sidebar.php'; ?>
     <main class="admin-content mixed-quote-portfolio<?= $isPublicView ? ' mixed-quote-public-view' : '' ?>">
         <?php if (!$isPublicView): ?><a class="back" href="module.php?seccion=completed-quotes">← Volver a cotizaciones realizadas</a><?php endif; ?>
         <section class="mixed-quote-proposal">
             <header class="mixed-quote-proposal-heading">
-                <a class="mixed-quote-brand" href="../index.php" target="_blank" rel="noopener"><img src="<?= e($brandLogoSrc) ?>" alt="Lúdeno"></a>
                 <p class="eyebrow">COTIZACIÓN PERSONALIZADA · LÚDENO</p>
                 <h1 data-mixed-quote-title><?= e($items[0]['product_name'] ?? 'Tu propuesta') ?></h1>
-                <p class="mixed-quote-client-phone">Diseño personalizado · Lúdeno</p>
             </header>
             <section class="mixed-quote-items-section">
                 <div class="mixed-item-carousel" data-mixed-item-carousel>
@@ -92,21 +101,24 @@ include __DIR__ . '/../includes/header.php';
                         <article class="mixed-quote-view-item" data-mixed-item-slide data-item-title="<?= e($item['product_name']) ?>" <?= $itemIndex > 0 ? 'hidden' : '' ?>>
                             <?php if (!empty($item['proposals'])): ?><div class="mixed-proposal-carousel" data-proposal-carousel>
                                 <div class="mixed-carousel-slides">
-                                    <?php if ($hasCurrentImage): ?><figure class="mixed-carousel-slide mixed-carousel-current" data-slide data-price="Consultar"><img src="<?= e($imageSrc) ?>" alt="Estado actual de <?= e($item['product_name']) ?>"><figcaption><span>Estado actual</span></figcaption></figure><?php endif; ?>
-                                    <?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = public_image_url((string)$proposal['image_url']); $slideIndex = $proposalIndex + (int)$hasCurrentImage; $slidePrice = $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar'; ?><figure class="mixed-carousel-slide" data-slide data-price="<?= e($slidePrice) ?>" <?= ($hasCurrentImage || $proposalIndex > 0) ? 'hidden' : '' ?>><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>PROPUESTA <?= sprintf('%02d', $proposalIndex + 1) ?></span></figcaption></figure><?php endforeach; ?>
+                                    <?php if ($hasCurrentImage): ?><figure class="mixed-carousel-slide mixed-carousel-current" data-slide data-price="Consultar" hidden><img class="mixed-carousel-backdrop" src="<?= e($imageSrc) ?>" alt="" aria-hidden="true"><img src="<?= e($imageSrc) ?>" alt="Estado actual de <?= e($item['product_name']) ?>"><figcaption><span>Estado actual</span></figcaption></figure><?php endif; ?>
+                                    <?php foreach ($item['proposals'] as $proposalIndex => $proposal): ?><?php $proposalSrc = public_image_url((string)$proposal['image_url']); $slideIndex = $proposalIndex + (int)$hasCurrentImage; $slidePrice = $proposal['price'] !== null ? number_format((float)$proposal['price'], 2, ',', '.') . ' Bs' : 'Consultar'; ?><figure class="mixed-carousel-slide" data-slide data-price="<?= e($slidePrice) ?>" <?= $proposalIndex > 0 ? 'hidden' : '' ?>><img class="mixed-carousel-backdrop" src="<?= e($proposalSrc) ?>" alt="" aria-hidden="true"><img src="<?= e($proposalSrc) ?>" alt="<?= e($item['product_name']) ?> · Propuesta <?= $proposalIndex + 1 ?>"><figcaption><span>PROPUESTA <?= sprintf('%02d', $proposalIndex + 1) ?></span></figcaption></figure><?php endforeach; ?>
                                 </div>
                                 <?php if ($proposalSlideCount > 1): ?><button class="mixed-carousel-arrow mixed-carousel-prev" type="button" data-carousel-prev aria-label="Imagen anterior">‹</button><button class="mixed-carousel-arrow mixed-carousel-next" type="button" data-carousel-next aria-label="Imagen siguiente">›</button><div class="mixed-carousel-dots" aria-label="Elegir imagen">
-                                    <?php if ($hasCurrentImage): ?><button type="button" data-carousel-dot="0" aria-label="Ver estado actual" class="active"></button><?php endif; ?>
-                                    <?php foreach ($item['proposals'] as $proposalIndex => $_proposal): $slideIndex = $proposalIndex + (int)$hasCurrentImage; ?><button type="button" data-carousel-dot="<?= $slideIndex ?>" aria-label="Ver propuesta <?= $proposalIndex + 1 ?>" class="<?= !$hasCurrentImage && $proposalIndex === 0 ? 'active' : '' ?>"></button><?php endforeach; ?>
+                                    <?php if ($hasCurrentImage): ?><button type="button" data-carousel-dot="0" aria-label="Ver estado actual"></button><?php endif; ?>
+                                    <?php foreach ($item['proposals'] as $proposalIndex => $_proposal): $slideIndex = $proposalIndex + (int)$hasCurrentImage; ?><button type="button" data-carousel-dot="<?= $slideIndex ?>" aria-label="Ver propuesta <?= $proposalIndex + 1 ?>" class="<?= $proposalIndex === 0 ? 'active' : '' ?>"></button><?php endforeach; ?>
                                 </div><?php endif; ?>
                             </div><?php elseif ($imageSrc !== ''): ?><div class="mixed-quote-view-image"><img src="<?= e($imageSrc) ?>" alt="<?= e($item['product_name']) ?>"></div><?php else: ?><div class="mixed-quote-view-image mixed-quote-view-placeholder" aria-hidden="true">LÚDENO</div><?php endif; ?>
-                            <?php $initialProposalPrice = $item['proposals'][0]['price'] ?? null; $initialPriceLabel = $hasCurrentImage ? 'Consultar' : ($initialProposalPrice !== null ? number_format((float)$initialProposalPrice, 2, ',', '.') . ' Bs' : 'Consultar'); ?>
+                            <?php $initialProposalPrice = $item['proposals'][0]['price'] ?? null; $initialPriceLabel = $initialProposalPrice !== null ? number_format((float)$initialProposalPrice, 2, ',', '.') . ' Bs' : 'Consultar'; ?>
                             <div class="detail-price gallery-project-price mixed-item-price"><small>PRECIO</small><strong data-mixed-active-price><?= e($initialPriceLabel) ?></strong></div>
                             <div class="mixed-quote-view-copy">
                                 <p class="eyebrow"><?= e($item['category_name'] ?: 'PRODUCTO') ?></p>
                                 <?php if (trim((string)$item['description']) !== ''): ?><p><?= e($item['description']) ?></p><?php endif; ?>
                                 <?php if (trim((string)($item['quote_reference'] ?? '')) !== ''): ?><p class="mixed-quote-reference"><?= e($item['quote_reference']) ?></p><?php endif; ?>
                             </div>
+                            <?php if ($socialIcons): ?><nav class="quote-social-links mixed-quote-card-socials" aria-label="Redes y página web de Lúdeno">
+                                <?php foreach ($socialIcons as $network => $socialIcon): ?><a class="quote-social-item quote-social-<?= e($socialIcon['class']) ?>" href="<?= e($socialIcon['url']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir <?= e($network) ?> de Lúdeno" title="<?= e($network) ?>"><span class="quote-social-icon"><?= ludeno_social_icon_svg($socialIcon['class']) ?></span></a><?php endforeach; ?>
+                            </nav><?php endif; ?>
                         </article>
                     <?php endforeach; ?>
                 </div>
