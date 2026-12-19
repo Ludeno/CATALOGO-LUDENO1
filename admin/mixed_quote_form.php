@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $validCats=array_fill_keys(array_map(static fn($c)=>(int)$c['id'],$categories),true); $clean=[]; $total=0.0;
         ensure_mixed_quote_image_storage(); db()->beginTransaction();
         foreach ($titles as $i=>$rawTitle) {
-            $title=trim((string)$rawTitle); $cat=(int)($_POST['item_category'][$i]??0); $desc=trim((string)($_POST['item_description'][$i]??'')); $ref=trim((string)($_POST['item_reference'][$i]??''));
+            $title=mb_strtoupper(trim((string)$rawTitle), 'UTF-8'); $cat=(int)($_POST['item_category'][$i]??0); $desc=trim((string)($_POST['item_description'][$i]??'')); $ref=trim((string)($_POST['item_reference'][$i]??''));
             if (!isset($validCats[$cat])) throw new RuntimeException('Selecciona una categoría válida en cada servicio.');
             if ($title==='' || mb_strlen($title,'UTF-8')>150) throw new RuntimeException('Cada servicio necesita un nombre de proyecto (máximo 150 caracteres).');
             if ($desc==='' || mb_strlen($desc,'UTF-8')>255) throw new RuntimeException('Completa la descripción breve de cada servicio (máximo 255 caracteres).');

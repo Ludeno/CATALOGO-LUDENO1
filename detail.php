@@ -64,8 +64,9 @@ foreach ($galleryImages as &$galleryImage) {
 }
 unset($galleryImage);
 $initialGalleryIndex = !empty($project['image_url']) && count($galleryImages) > 1 ? 1 : 0;
-$initialQuotePrice = $galleryImages[$initialGalleryIndex]['formatted_price']
-    ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar');
+$initialQuotePrice = $galleryImages
+    ? ($galleryImages[$initialGalleryIndex]['formatted_price'] ?: ($galleryImages[$initialGalleryIndex]['is_current'] ? '—' : 'Consultar'))
+    : 'Consultar';
 $quoteReference = trim((string)($project['quote_reference'] ?? '')) ?: trim((string)$project['short_description']);
 $siteSettings = ludeno_site_settings();
 $directionsUrl = ludeno_business_directions_url((string)$siteSettings['business_address']);
@@ -175,7 +176,8 @@ include __DIR__ . '/includes/header.php';
                     <article class="catalog-card">
                         <div class="catalog-image">
                             <a class="catalog-image-link" href="detail.php?id=<?= (int)$relatedProject['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($relatedProject['title']) ?>">
-                                <img src="<?= e(public_image_url((string)$relatedProject['image_url'])) ?>" alt="<?= e($relatedProject['title']) ?>" loading="lazy">
+                                <?php $relatedImage = public_image_url((string)($relatedProject['proposal_one_url'] ?: $relatedProject['image_url'])); ?>
+                                <?php if ($relatedImage !== ''): ?><img src="<?= e($relatedImage) ?>" alt="<?= e($relatedProject['title']) ?>" loading="lazy"><?php else: ?><span class="catalog-image-placeholder" aria-hidden="true"><?= e($relatedProject['title']) ?></span><?php endif; ?>
                             </a>
                             <span class="room-badge"><?= e(strtoupper($relatedProject['room'])) ?></span>
                             <span class="proposal-badge">PROPUESTA</span>

@@ -57,6 +57,40 @@ $project = $project ?: [
 ];
 while (count($proposals) < 2) $proposals[] = ['image_url' => '', 'price' => ''];
 
+// Los valores definidos en “Agregar servicio” se usan como punto de partida
+// para una cotización nueva. Los proyectos existentes conservan sus propios datos.
+if (!$id) {
+    try {
+        $defaultsQuery = db()->prepare('SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN (?, ?, ?)');
+        $defaultsQuery->execute(['service_default_short_description', 'service_default_reference', 'service_default_price']);
+        $serviceDefaults = [];
+        foreach ($defaultsQuery->fetchAll() as $defaultRow) {
+            $serviceDefaults[$defaultRow['setting_key']] = (string)$defaultRow['setting_value'];
+        }
+
+        $defaultReference = trim($serviceDefaults['service_default_reference'] ?? '');
+        $defaultShortDescription = trim($serviceDefaults['service_default_short_description'] ?? '');
+        $defaultPrice = trim($serviceDefaults['service_default_price'] ?? '');
+
+        if ($defaultShortDescription === '') {
+            $lastService = db()->query("SELECT short_description FROM projects WHERE COALESCE(quote_reference, '') <> '' OR price > 0 ORDER BY created_at DESC, id DESC LIMIT 1")->fetch();
+            $defaultShortDescription = trim((string)($lastService['short_description'] ?? ''));
+        }
+
+        if ($defaultShortDescription !== '') {
+            $project['short_description'] = $defaultShortDescription;
+        }
+        if ($defaultReference !== '') {
+            $project['quote_reference'] = $defaultReference;
+        }
+        if ($defaultPrice !== '') {
+            $proposals[0]['price'] = $defaultPrice;
+        }
+    } catch (PDOException $error) {
+        error_log('No se pudieron cargar los valores predeterminados del servicio: ' . $error->getMessage());
+    }
+}
+
 function catalog_quote_slug(string $title): string
 {
     $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title);
@@ -111,7 +145,7 @@ $errorMessage = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
     try {
-        $titleValue = trim((string)($_POST['title'] ?? ''));
+        $titleValue = mb_strtoupper(trim((string)($_POST['title'] ?? '')), 'UTF-8');
         $clientName = trim((string)($_POST['client_name'] ?? ''));
         $clientPhone = trim((string)($_POST['client_phone'] ?? ''));
         $shortDescription = trim((string)($_POST['short_description'] ?? ''));

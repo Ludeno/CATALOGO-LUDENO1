@@ -118,10 +118,11 @@ include __DIR__ . '/includes/header.php';
     <?php if ($projects): ?>
         <div class="catalog-grid">
             <?php foreach ($projects as $project): ?>
+                <?php $catalogCardImage = public_image_url((string)($project['proposal_one_url'] ?: $project['image_url'])); ?>
                 <article class="catalog-card" data-category="<?= (int)$project['category_id'] ?>" data-search="<?= e($project['title'] . ' ' . $project['room'] . ' ' . ($project['category_name'] ?? '') . ' ' . $project['short_description']) ?>">
                     <div class="catalog-image">
                         <a class="catalog-image-link" href="detail.php?id=<?= (int)$project['id'] ?>#proposalIntro" aria-label="Ver propuestas de <?= e($project['title']) ?>">
-                            <img src="<?= e(public_image_url((string)($project['proposal_one_url'] ?: $project['image_url']))) ?>" alt="<?= e($project['title']) ?>">
+                            <?php if ($catalogCardImage !== ''): ?><img src="<?= e($catalogCardImage) ?>" alt="<?= e($project['title']) ?>"><?php else: ?><span class="catalog-image-placeholder" aria-hidden="true"><?= e($project['title']) ?></span><?php endif; ?>
                         </a>
                         <span class="room-badge"><?= e(strtoupper($project['room'])) ?></span>
                         <span class="proposal-badge">PROPUESTA</span>

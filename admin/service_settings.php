@@ -130,6 +130,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             save_service_setting('business_contract', $contract);
             foreach ($socialValues as $key => $url) save_service_setting($key, $url);
             flash('success', 'Dirección, condiciones y enlaces sociales guardados.');
+        } elseif ($action === 'update_service_price') {
+            $returnPanel = 'prices';
+            $projectId = max(0, (int)($_POST['project_id'] ?? 0));
+            $categoryId = max(0, (int)($_POST['category_id'] ?? 0));
+            $price = trim((string)($_POST['service_price'] ?? ''));
+            if ($projectId < 1 || $price === '' || !is_numeric($price) || (float)$price < 0) {
+                throw new RuntimeException('Escribe un precio válido, igual o mayor que cero.');
+            }
+            $updatePrice = db()->prepare('UPDATE projects SET price=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND category_id=?');
+            $updatePrice->execute([(float)$price, $projectId, $categoryId]);
+            if (!$updatePrice->rowCount()) {
+                $exists = db()->prepare('SELECT COUNT(*) FROM projects WHERE id=? AND category_id=?');
+                $exists->execute([$projectId, $categoryId]);
+                if (!(int)$exists->fetchColumn()) throw new RuntimeException('No se encontró el servicio seleccionado.');
+            }
+            $returnFocusCategoryId = $categoryId;
+            flash('success', 'Precio actualizado correctamente.');
+        } elseif ($action === 'update_service_specs') {
+            $returnPanel = 'specs';
+            $projectId = max(0, (int)($_POST['project_id'] ?? 0));
+            $categoryId = max(0, (int)($_POST['category_id'] ?? 0));
+            $description = trim((string)($_POST['service_description'] ?? ''));
+            if ($projectId < 1 || mb_strlen($description, 'UTF-8') > 10000) {
+                throw new RuntimeException('Revisa la especificación técnica (máximo 10.000 caracteres).');
+            }
+            $updateSpecs = db()->prepare('UPDATE projects SET description=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND category_id=?');
+            $updateSpecs->execute([$description, $projectId, $categoryId]);
+            $exists = db()->prepare('SELECT COUNT(*) FROM projects WHERE id=? AND category_id=?');
+            $exists->execute([$projectId, $categoryId]);
+            if (!(int)$exists->fetchColumn()) throw new RuntimeException('No se encontró el servicio seleccionado.');
+            $returnFocusCategoryId = $categoryId;
+            flash('success', 'Especificación técnica actualizada correctamente.');
         } elseif ($action === 'save_service_order') {
             $returnPanel = 'services-order';
             $categoryOrders = is_array($_POST['category_order'] ?? null) ? $_POST['category_order'] : [];
@@ -166,7 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('error', $error instanceof RuntimeException && !($error instanceof PDOException) ? $error->getMessage() : 'No se pudieron guardar los cambios. Revisa que la migración de ajustes esté aplicada.');
     }
     $returnUrl = 'service_settings.php' . ($returnPanel !== '' ? '?panel=' . rawurlencode($returnPanel) : '');
-    if ($returnPanel === 'services-order' && $returnFocusCategoryId > 0) $returnUrl .= '&categoria_id=' . $returnFocusCategoryId . '#service-category-' . $returnFocusCategoryId;
+    if (in_array($returnPanel, ['services-order', 'prices', 'specs'], true) && $returnFocusCategoryId > 0) $returnUrl .= '&categoria_id=' . $returnFocusCategoryId . '#service-category-' . $returnFocusCategoryId;
     redirect($returnUrl);
 }
 
@@ -182,11 +214,25 @@ foreach ($services as $service) {
     if ($categoryId > 0 && isset($servicesByCategory[$categoryId])) $servicesByCategory[$categoryId]['services'][] = $service;
     else $uncategorizedServices[] = $service;
 }
-$availablePanels = ['identity', 'categories', 'business', 'services-order'];
+$priceServices = db()->query('SELECT p.id,p.category_id,p.title,p.price,p.currency,c.name AS category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY CASE WHEN p.category_id IS NULL THEN 1 ELSE 0 END,c.sort_order,c.name,CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END,p.created_at DESC')->fetchAll();
+$priceServicesByCategory = [];
+foreach ($categories as $category) $priceServicesByCategory[(int)$category['id']] = ['category' => $category, 'services' => []];
+foreach ($priceServices as $priceService) {
+    $categoryId = (int)($priceService['category_id'] ?? 0);
+    if ($categoryId > 0 && isset($priceServicesByCategory[$categoryId])) $priceServicesByCategory[$categoryId]['services'][] = $priceService;
+}
+$specServices = db()->query('SELECT p.id,p.category_id,p.title,p.description,c.name AS category_name FROM projects p LEFT JOIN categories c ON c.id=p.category_id ORDER BY CASE WHEN p.category_id IS NULL THEN 1 ELSE 0 END,c.sort_order,c.name,CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END,p.created_at DESC')->fetchAll();
+$specServicesByCategory = [];
+foreach ($categories as $category) $specServicesByCategory[(int)$category['id']] = ['category' => $category, 'services' => []];
+foreach ($specServices as $specService) {
+    $categoryId = (int)($specService['category_id'] ?? 0);
+    if ($categoryId > 0 && isset($specServicesByCategory[$categoryId])) $specServicesByCategory[$categoryId]['services'][] = $specService;
+}
+$availablePanels = ['identity', 'categories', 'business', 'services-order', 'prices', 'specs'];
 $selectedPanel = $_GET['panel'] ?? '';
 if (!is_string($selectedPanel) || !in_array($selectedPanel, $availablePanels, true)) $selectedPanel = '';
 $focusCategoryId = max(0, (int)($_GET['categoria_id'] ?? 0));
-$panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden'];
+$panelTitles = ['identity' => 'Cambiar logo y colores', 'categories' => 'Actualizar categorías', 'business' => 'Editar dirección, condiciones y redes', 'services-order' => 'Editar servicios y su orden', 'prices' => 'Actualización de precios de los servicios', 'specs' => 'Actualización de especificaciones técnicas'];
 $logoSrc = str_starts_with((string)$settings['logo_image'], 'image.php?') || str_starts_with((string)$settings['logo_image'], 'assets/') ? '../' . $settings['logo_image'] : $settings['logo_image'];
 $appIconSrc = str_starts_with((string)$settings['app_icon_image'], 'image.php?') || str_starts_with((string)$settings['app_icon_image'], 'assets/') ? '../' . $settings['app_icon_image'] : $settings['app_icon_image'];
 $title = 'Actualización de datos de servicios';
@@ -202,14 +248,128 @@ include __DIR__ . '/../includes/header.php';
         <h1 class="catalog-quote-page-title"><?= e($selectedPanel !== '' ? $panelTitles[$selectedPanel] : 'Actualización de datos de servicios') ?></h1>
         <?php if ($selectedPanel === ''): ?>
         <nav class="service-settings-dashboard" aria-label="Opciones de actualización de servicios">
-            <a class="service-settings-tile tile-prices" href="index.php"><span aria-hidden="true">▤</span><strong>Actualización de precios</strong></a>
-            <a class="service-settings-tile tile-specs" href="index.php"><span aria-hidden="true">●</span><strong>Actualizar especificaciones técnicas</strong></a>
-            <a class="service-settings-tile tile-add" href="service_settings.php?panel=services-order"><span aria-hidden="true">＋</span><strong>Agregar muebles por categoría</strong></a>
+            <a class="service-settings-tile tile-prices" href="service_settings.php?panel=prices"><span aria-hidden="true">▤</span><strong>Actualización de precios</strong></a>
+            <a class="service-settings-tile tile-specs" href="service_settings.php?panel=specs"><span aria-hidden="true">●</span><strong>Actualizar especificaciones técnicas</strong></a>
+            <a class="service-settings-tile tile-add" href="project_form.php?return_to=service-settings"><span aria-hidden="true">＋</span><strong>Agregar servicio</strong></a>
             <a class="service-settings-tile tile-business" href="service_settings.php?panel=business"><span aria-hidden="true">✎</span><strong>Editar dirección, condiciones y redes</strong></a>
             <a class="service-settings-tile tile-services" href="service_settings.php?panel=categories"><span aria-hidden="true">▣</span><strong>Actualizar categorías</strong></a>
             <a class="service-settings-tile tile-order" href="service_settings.php?panel=services-order"><span aria-hidden="true">↕</span><strong>Editar servicios y su orden</strong></a>
             <a class="service-settings-tile tile-logo" href="service_settings.php?panel=identity"><span aria-hidden="true">▧</span><strong>Cambiar logo y colores</strong></a>
         </nav>
+        <?php endif; ?>
+        <?php if ($selectedPanel === 'prices'): ?>
+        <section class="service-settings-card service-prices-panel" id="prices">
+            <div class="service-prices-heading">
+                <div>
+                    <h2>Actualización de precios de los servicios</h2>
+                    <p>Abre una categoría para revisar sus servicios y actualizar el precio.</p>
+                </div>
+                <a class="button" href="service_settings.php">← Volver al inicio</a>
+            </div>
+            <div class="service-prices-categories">
+                <?php foreach ($priceServicesByCategory as $categoryId => $group): ?>
+                    <details class="service-prices-category" id="service-category-<?= (int)$categoryId ?>" <?= $focusCategoryId === (int)$categoryId ? 'open' : '' ?>>
+                        <summary><span class="service-prices-chevron" aria-hidden="true">›</span><?= e($group['category']['name']) ?></summary>
+                        <?php if ($group['services']): ?>
+                            <div class="service-prices-list">
+                                <?php foreach ($group['services'] as $priceService): ?>
+                                    <article class="service-price-row">
+                                        <div class="service-price-name"><?= e($priceService['title']) ?></div>
+                                        <strong class="service-price-badge">Bs. <?= number_format((float)$priceService['price'], 2, '.', ',') ?></strong>
+                                        <button class="service-price-edit" type="button" aria-expanded="false" aria-controls="service-price-form-<?= (int)$priceService['id'] ?>">✎ Editar</button>
+                                        <form class="service-price-edit-form" id="service-price-form-<?= (int)$priceService['id'] ?>" method="post" hidden>
+                                            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="action" value="update_service_price">
+                                            <input type="hidden" name="project_id" value="<?= (int)$priceService['id'] ?>">
+                                            <input type="hidden" name="category_id" value="<?= (int)$categoryId ?>">
+                                            <label>Nuevo precio<input type="number" name="service_price" min="0" step="0.01" value="<?= e((string)$priceService['price']) ?>" required></label>
+                                            <button class="service-price-save" type="submit">Guardar</button>
+                                            <button class="service-price-cancel" type="button">Cancelar</button>
+                                        </form>
+                                    </article>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php else: ?>
+                            <p class="service-category-empty">Todavía no hay servicios en esta categoría.</p>
+                        <?php endif; ?>
+                    </details>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <script>
+        document.querySelectorAll('.service-price-edit').forEach(button => {
+            button.addEventListener('click', () => {
+                const form = document.getElementById(button.getAttribute('aria-controls'));
+                form.hidden = !form.hidden;
+                button.setAttribute('aria-expanded', String(!form.hidden));
+                if (!form.hidden) form.querySelector('input[name="service_price"]').focus();
+            });
+        });
+        document.querySelectorAll('.service-price-cancel').forEach(button => {
+            button.addEventListener('click', () => {
+                const form = button.closest('.service-price-edit-form');
+                form.hidden = true;
+                const editButton = document.querySelector('[aria-controls="' + form.id + '"]');
+                if (editButton) editButton.setAttribute('aria-expanded', 'false');
+            });
+        });
+        </script>
+        <?php endif; ?>
+        <?php if ($selectedPanel === 'specs'): ?>
+        <section class="service-settings-card service-prices-panel service-specs-panel" id="specs">
+            <div class="service-prices-heading">
+                <div>
+                    <h2>Actualización de especificaciones técnicas de los servicios</h2>
+                    <p>Abre una categoría y edita el detalle técnico del servicio que necesites.</p>
+                </div>
+                <a class="button" href="service_settings.php">← Volver al inicio</a>
+            </div>
+            <div class="service-prices-categories">
+                <?php foreach ($specServicesByCategory as $categoryId => $group): ?>
+                    <details class="service-prices-category" id="service-category-<?= (int)$categoryId ?>" <?= $focusCategoryId === (int)$categoryId ? 'open' : '' ?>>
+                        <summary><span class="service-prices-chevron" aria-hidden="true">›</span><?= e($group['category']['name']) ?></summary>
+                        <?php if ($group['services']): ?>
+                            <div class="service-prices-list">
+                                <?php foreach ($group['services'] as $specService): ?>
+                                    <article class="service-price-row service-spec-row">
+                                        <div class="service-price-name"><?= e($specService['title']) ?></div>
+                                        <button class="service-price-edit service-spec-edit" type="button" aria-expanded="false" aria-controls="service-spec-form-<?= (int)$specService['id'] ?>">✎ Editar</button>
+                                        <form class="service-price-edit-form service-spec-edit-form" id="service-spec-form-<?= (int)$specService['id'] ?>" method="post" hidden>
+                                            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="action" value="update_service_specs">
+                                            <input type="hidden" name="project_id" value="<?= (int)$specService['id'] ?>">
+                                            <input type="hidden" name="category_id" value="<?= (int)$categoryId ?>">
+                                            <label>Detalle del servicio<textarea name="service_description" rows="7" maxlength="10000"><?= e((string)$specService['description']) ?></textarea></label>
+                                            <div class="service-spec-form-actions"><button class="service-price-save" type="submit">Guardar cambios</button><button class="service-price-cancel" type="button">Cancelar</button></div>
+                                        </form>
+                                    </article>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php else: ?>
+                            <p class="service-category-empty">Todavía no hay servicios en esta categoría.</p>
+                        <?php endif; ?>
+                    </details>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <script>
+        document.querySelectorAll('.service-spec-edit').forEach(button => {
+            button.addEventListener('click', () => {
+                const form = document.getElementById(button.getAttribute('aria-controls'));
+                form.hidden = !form.hidden;
+                button.setAttribute('aria-expanded', String(!form.hidden));
+                if (!form.hidden) form.querySelector('textarea').focus();
+            });
+        });
+        document.querySelectorAll('.service-spec-edit-form .service-price-cancel').forEach(button => {
+            button.addEventListener('click', () => {
+                const form = button.closest('.service-spec-edit-form');
+                form.hidden = true;
+                const editButton = document.querySelector('[aria-controls="' + form.id + '"]');
+                if (editButton) editButton.setAttribute('aria-expanded', 'false');
+            });
+        });
+        </script>
         <?php endif; ?>
         <?php if ($selectedPanel === 'identity'): ?><section class="service-settings-card" id="identity">
             <h2>Logo y gama de colores</h2>
@@ -305,7 +465,7 @@ include __DIR__ . '/../includes/header.php';
             <?php if ($categories || $uncategorizedServices): ?><form method="post" id="serviceOrderForm"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="save_service_order"><input type="hidden" name="focus_category_id" value="<?= $focusCategoryId ?>">
                 <div class="service-category-order-list" data-category-list>
                 <?php foreach ($servicesByCategory as $categoryId => $group): $category = $group['category']; $categoryExpanded = $focusCategoryId === (int)$categoryId; ?><section class="service-category-order-group service-category-order-item" id="service-category-<?= (int)$categoryId ?>" data-category-item>
-                    <header><span class="service-category-drag-handle" draggable="true" data-category-drag-handle aria-label="Arrastrar categor&#xED;a" title="Arrastrar para reordenar">&#x283F;</span><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="<?= $categoryExpanded ? 'true' : 'false' ?>" aria-controls="category-content-<?= (int)$categoryId ?>"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong><?= e($category['name']) ?></strong><small><?= count($group['services']) ?> muebles</small></span></button><a class="button secondary" href="project_form.php?return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">+ Agregar mueble</a><input type="hidden" name="category_order[<?= (int)$categoryId ?>]" value="<?= (int)$category['sort_order'] ?>"></header>
+                    <header><span class="service-category-drag-handle" draggable="true" data-category-drag-handle aria-label="Arrastrar categor&#xED;a" title="Arrastrar para reordenar">&#x283F;</span><button class="service-category-toggle" type="button" data-category-toggle aria-expanded="<?= $categoryExpanded ? 'true' : 'false' ?>" aria-controls="category-content-<?= (int)$categoryId ?>"><span class="service-category-chevron" aria-hidden="true">&#x203A;</span><span class="service-category-toggle-copy"><strong><?= e($category['name']) ?></strong><small><?= count($group['services']) ?> servicios</small></span></button><input type="hidden" name="category_order[<?= (int)$categoryId ?>]" value="<?= (int)$category['sort_order'] ?>"></header>
                     <div class="service-category-order-content" id="category-content-<?= (int)$categoryId ?>" data-category-content <?= $categoryExpanded ? '' : 'hidden' ?>>
                     <?php if ($group['services']): ?><div class="service-sort-list" data-service-list>
                         <?php foreach ($group['services'] as $index => $service): ?><article class="service-sort-item" data-service-item><span class="service-drag-handle" data-service-drag-handle aria-label="Arrastrar mueble" title="Arrastrar para reordenar">&#x283F;</span><div class="service-sort-copy"><strong><?= e($service['title']) ?></strong><small><?= e($service['short_description']) ?></small></div><a class="button secondary" href="project_form.php?id=<?= (int)$service['id'] ?>&amp;return_to=service-settings&amp;categoria_id=<?= (int)$categoryId ?>">Editar</a><button class="button secondary service-delete-toggle" type="button" data-service-delete="<?= (int)$service['id'] ?>">Eliminar</button><input type="hidden" name="service_order[<?= (int)$service['id'] ?>]" value="<?= $index + 1 ?>"><input type="hidden" name="service_category[<?= (int)$service['id'] ?>]" value="<?= (int)$categoryId ?>"></article><?php endforeach; ?>

@@ -9,9 +9,15 @@ $returnCategory = $_POST['return_category'] ?? $_GET['categoria'] ?? '';
 $returnToCatalogQuotes = $returnSection === 'catalog-quotes';
 $returnToServiceSettings = ($_POST['return_to'] ?? $_GET['return_to'] ?? '') === 'service-settings';
 $returnServiceCategoryId = max(0, (int)($_POST['service_category_id'] ?? $_GET['categoria_id'] ?? 0));
-if ($returnToServiceSettings && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('catalog_quote_form.php?mode=service&categoria_id=' . $returnServiceCategoryId . ($id > 0 ? '&id=' . $id : ''));
+
+function save_project_form_setting(string $key, string $value): void
+{
+    $sql = DB_DRIVER === 'pgsql'
+        ? 'INSERT INTO site_settings (setting_key,setting_value) VALUES (?,?) ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value'
+        : 'INSERT INTO site_settings (setting_key,setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)';
+    db()->prepare($sql)->execute([$key, $value]);
 }
+
 $project = [
     'title' => '', 'slug' => '', 'room' => 'Cocina', 'short_description' => '',
     'description' => '', 'image_url' => '', 'proposal_one_url' => '',
@@ -135,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (mb_strlen($quoteReference, 'UTF-8') > 160) {
             throw new RuntimeException('La referencia del mueble debe tener como máximo 160 caracteres.');
         }
-        $projectTitle = trim($_POST['title'] ?? '');
+        $projectTitle = mb_strtoupper(trim((string)($_POST['title'] ?? '')), 'UTF-8');
         $slugBase = project_slug_from_title($projectTitle);
         $slug = $slugBase;
         $suffix = 2;
@@ -154,9 +160,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $slug = substr($slugBase, 0, 180 - strlen($ending)) . $ending;
         } while (true);
 
+        $shortDescription = trim((string)($_POST['short_description'] ?? ''));
+        $description = trim((string)($_POST['description'] ?? ''));
+        if ($returnToServiceSettings) {
+            $description = $shortDescription !== '' ? $shortDescription : $projectTitle;
+        }
+
         $data = [
             $projectTitle, $slug, trim($_POST['room'] ?? 'Cocina'),
-            trim($_POST['short_description'] ?? ''), trim($_POST['description'] ?? ''), $image,
+            $shortDescription, $description, $image,
             $proposalOne, $proposalTwo, null,
             $proposalOnePrice === '' ? null : (float)$proposalOnePrice,
             $proposalTwoPrice === '' ? null : (float)$proposalTwoPrice,
@@ -165,8 +177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             (int)($_POST['category_id'] ?? 0) ?: null, isset($_POST['featured']) ? 1 : 0
         ];
 
-        if (!$data[0] || !$data[1] || !$data[3] || !$data[4] || !$data[5]) {
-            throw new RuntimeException('Completa los campos obligatorios y agrega la imagen principal.');
+        if (!$data[0] || !$data[1] || !$data[3] || !$data[4] || (!$returnToServiceSettings && !$data[5]) || ($returnToServiceSettings && !$data[15])) {
+            throw new RuntimeException($returnToServiceSettings ? 'Completa el nombre, la categoría, la descripción corta y la referencia corta del servicio.' : 'Completa los campos obligatorios y agrega la imagen principal.');
         }
 
         if ($id) {
@@ -178,9 +190,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $query->execute($data);
             if ($returnToCatalogQuotes) {
                 flash('success', 'Cotización de catálogo creada correctamente.');
+            } elseif ($returnToServiceSettings) {
+                flash('success', 'Servicio agregado correctamente.');
             } else {
                 flash('success', 'Propuesta agregada con éxito.', '../index.php#catalogo', 'Ver catálogo público');
             }
+        }
+        if ($returnToServiceSettings) {
+            save_project_form_setting('service_default_short_description', $shortDescription);
+            save_project_form_setting('service_default_reference', $quoteReference);
+            $defaultPrice = trim((string)($_POST['price'] ?? ''));
+            if ($defaultPrice !== '') save_project_form_setting('service_default_price', $defaultPrice);
         }
         db()->commit();
         if ($returnToCatalogQuotes) {
@@ -203,25 +223,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
-$title = $id ? 'Editar propuesta' : 'Nueva propuesta';
+$serviceDefaults = ['reference' => '', 'price' => ''];
+if ($returnToServiceSettings) {
+    try {
+        $defaultQuery = db()->prepare('SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN (?, ?)');
+        $defaultQuery->execute(['service_default_reference', 'service_default_price']);
+        foreach ($defaultQuery->fetchAll() as $defaultSetting) {
+            if ($defaultSetting['setting_key'] === 'service_default_reference') $serviceDefaults['reference'] = (string)$defaultSetting['setting_value'];
+            if ($defaultSetting['setting_key'] === 'service_default_price') $serviceDefaults['price'] = (string)$defaultSetting['setting_value'];
+        }
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+    }
+    if ($serviceDefaults['reference'] === '' || $serviceDefaults['price'] === '') {
+        try {
+            $lastServiceDefaults = db()->query("SELECT quote_reference, price FROM projects WHERE COALESCE(quote_reference, '') <> '' OR price > 0 ORDER BY created_at DESC, id DESC LIMIT 1")->fetch();
+            if ($lastServiceDefaults) {
+                if ($serviceDefaults['reference'] === '') $serviceDefaults['reference'] = (string)$lastServiceDefaults['quote_reference'];
+                if ($serviceDefaults['price'] === '' && (float)$lastServiceDefaults['price'] > 0) $serviceDefaults['price'] = (string)$lastServiceDefaults['price'];
+            }
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+        }
+    }
+}
+$serviceReferenceDefault = $returnToServiceSettings && !$id
+    ? ''
+    : (string)($project['quote_reference'] ?: ($serviceDefaults['reference'] ?: ($project['short_description'] ?: 'Diseño personalizado')));
+$serviceShortDefault = $returnToServiceSettings && !$id
+    ? ''
+    : (string)($project['short_description'] ?: ($serviceDefaults['reference'] ?: 'Diseño personalizado'));
+$servicePriceDefault = $project['price'] !== '' && $project['price'] !== null ? (string)$project['price'] : $serviceDefaults['price'];
+$title = $returnToServiceSettings ? ($id ? 'Editar servicio' : 'Agregar servicio') : ($id ? 'Editar propuesta' : 'Nueva propuesta');
 $base = '../';
-$activeAdminMenu = $returnToCatalogQuotes ? 'catalog-quotes' : 'projects';
+$activeAdminMenu = $returnToServiceSettings ? 'service-updates' : ($returnToCatalogQuotes ? 'catalog-quotes' : 'projects');
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="admin-layout">
     <?php include __DIR__ . '/partials/sidebar.php'; ?>
-    <section class="admin-content">
-        <div class="public-links">
+    <section class="admin-content<?= $returnToServiceSettings ? ' service-add-page' : '' ?>">
+        <?php if (!$returnToServiceSettings): ?><div class="public-links">
             <div>
                 <strong>Vista para el cliente</strong>
                 <span>Comparte solamente el catálogo público, no el panel administrativo.</span>
             </div>
             <a href="../index.php#catalogo" target="_blank">Ver catálogo público ↗</a>
             <?php if ($id): ?><a href="../detail.php?id=<?= $id ?>#proposalIntro" target="_blank">Ver esta propuesta ↗</a><?php endif; ?>
-        </div>
-        <a class="back" href="index.php">← Volver al catálogo</a>
-        <h1><?= $id ? 'Editar propuesta' : 'Nueva propuesta' ?></h1>
-        <form class="admin-form" method="post" enctype="multipart/form-data">
+        </div><?php endif; ?>
+        <a class="back" href="<?= $returnToServiceSettings ? 'service_settings.php?panel=services-order' . ($returnServiceCategoryId > 0 ? '&amp;categoria_id=' . $returnServiceCategoryId . '#service-category-' . $returnServiceCategoryId : '') : 'index.php' ?>">← <?= $returnToServiceSettings ? 'Volver a servicios' : 'Volver al catálogo' ?></a>
+        <?php if ($returnToServiceSettings): ?><div class="service-add-heading"><h1>AGREGAR NUEVO SERVICIO</h1><div class="service-add-toolbar"><a class="button secondary" href="service_settings.php?panel=categories">＋ Agregar categoría</a><a class="button" href="service_settings.php?panel=services-order">← Volver al inicio</a></div></div><?php else: ?><h1><?= e($title) ?></h1><?php endif; ?>
+        <form class="<?= $returnToServiceSettings ? 'service-add-form' : 'admin-form' ?>" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <?php if ($returnToServiceSettings): ?><input type="hidden" name="return_to" value="service-settings"><?php endif; ?>
             <?php if ($returnToServiceSettings): ?><input type="hidden" name="service_category_id" value="<?= $returnServiceCategoryId ?>"><?php endif; ?>
@@ -229,6 +280,26 @@ include __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="return_section" value="catalog-quotes">
                 <input type="hidden" name="return_category" value="<?= e(is_string($returnCategory) ? $returnCategory : '') ?>">
             <?php endif; ?>
+            <?php if ($returnToServiceSettings): ?>
+            <label>Seleccionar categoría:
+                <select name="category_id" required>
+                    <option value="">Seleccione una categoría</option>
+                    <?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>" <?= (int)$project['category_id'] === (int)$category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option><?php endforeach; ?>
+                </select>
+            </label>
+            <label>Nombre del servicio:
+                <input name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna" required>
+            </label>
+            <label>Descripción corta:
+                <input id="serviceShortDescription" name="short_description" maxlength="255" value="<?= e($serviceShortDefault) ?>" placeholder="Ej.: Diseño personalizado" required>
+            </label>
+            <label>Referencia corta:
+                <textarea id="serviceQuoteReference" name="quote_reference" rows="3" maxlength="160" placeholder="Ej.: Melamina de alta resistencia, acabado nogal" required><?= e($serviceReferenceDefault) ?></textarea>
+            </label>
+            <label>Precio estimado:
+                <input id="serviceEstimatedPrice" type="number" min="0" step="0.01" name="price" value="<?= e($servicePriceDefault) ?>" data-service-default="<?= e($serviceDefaults['price']) ?>" placeholder="Ej.: 2450">
+            </label>
+            <?php else: ?>
             <div class="form-grid">
                 <label>Título *
                     <input id="projectTitle" name="title" value="<?= e($project['title']) ?>" placeholder="Ej.: Cocina moderna con isla" required>
@@ -323,8 +394,23 @@ include __DIR__ . '/../includes/header.php';
                 <input type="checkbox" name="featured" <?= $project['featured'] ? 'checked' : '' ?>>
                 Mostrar como destacado
             </label>
-            <button class="catalog-button" type="submit">GUARDAR PROPUESTA ↗</button>
+            <?php endif; ?>
+            <?php if ($returnToServiceSettings): ?><div class="service-add-actions"><button class="catalog-button" type="submit">AGREGAR SERVICIO ↗</button><a class="button secondary" href="service_settings.php?panel=services-order">Volver</a></div><?php else: ?><button class="catalog-button" type="submit">GUARDAR PROPUESTA ↗</button><?php endif; ?>
         </form>
     </section>
 </div>
+<?php if ($returnToServiceSettings): ?>
+<script>
+const serviceCategory = document.querySelector('select[name="category_id"]');
+if (serviceCategory) {
+    serviceCategory.addEventListener('change', () => {
+        document.querySelectorAll('#serviceEstimatedPrice[data-service-default]').forEach(field => {
+            if (!field.value.trim() && field.dataset.serviceDefault) {
+                field.value = field.dataset.serviceDefault;
+            }
+        });
+    });
+}
+</script>
+<?php endif; ?>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

@@ -66,12 +66,21 @@ if (!is_string($section) || !isset($modules[$section])) {
 
 $activeAdminMenu = $section;
 $catalogGroups = [];
+$catalogItemsByCategory = [];
 $selectedGroup = null;
 $projects = [];
 $mixedQuotes = [];
 $completedQuotes = [];
 if ($section === 'catalog-quotes') {
     $catalogGroups = db()->query('SELECT id,name,slug FROM categories ORDER BY CASE WHEN display_row=0 THEN 9999 ELSE display_row END, CASE WHEN display_column=0 THEN sort_order ELSE display_column END, sort_order,name')->fetchAll();
+
+    $catalogItems = db()->query("SELECT p.id,p.category_id,p.title,p.currency,
+        COALESCE((SELECT proposal.price FROM project_proposals proposal WHERE proposal.project_id=p.id ORDER BY proposal.sort_order,proposal.id LIMIT 1),p.price_proposal_one,p.price) AS first_proposal_price
+        FROM projects p WHERE p.category_id IS NOT NULL
+        ORDER BY CASE WHEN p.sort_order=0 THEN 99999 ELSE p.sort_order END,p.created_at DESC")->fetchAll();
+    foreach ($catalogItems as $catalogItem) {
+        $catalogItemsByCategory[(int)$catalogItem['category_id']][] = $catalogItem;
+    }
 
     $requestedGroup = $_GET['categoria'] ?? '';
     if (is_string($requestedGroup) && $requestedGroup !== '') {
@@ -129,9 +138,25 @@ include __DIR__ . '/../includes/header.php';
                 <div class="catalog-category-picker-heading"><h1>SELECCIONE UNA CUENTA PARA<br>COTIZACION</h1><a class="button catalog-menu-button" href="index.php">Ir al menú</a></div>
                 <div class="catalog-quote-groups">
                     <?php foreach ($catalogGroups as $group): ?>
-                        <a class="catalog-quote-group" href="module.php?seccion=catalog-quotes&amp;categoria=<?= e($group['slug']) ?>">
-                            <span><?= e(mb_strtoupper($group['name'], 'UTF-8')) ?></span>
-                        </a>
+                        <?php $groupItems = $catalogItemsByCategory[(int)$group['id']] ?? []; ?>
+                        <details class="catalog-quote-category">
+                            <summary class="catalog-quote-group">
+                                <span><?= e(mb_strtoupper($group['name'], 'UTF-8')) ?></span>
+                                <span class="catalog-quote-group-chevron" aria-hidden="true">⌄</span>
+                            </summary>
+                            <div class="catalog-quote-subaccounts">
+                                <?php if ($groupItems): ?>
+                                    <?php foreach ($groupItems as $catalogItem): ?>
+                                        <a class="catalog-quote-subaccount" href="catalog_quote_form.php?categoria=<?= e($group['slug']) ?>">
+                                            <span><?= e($catalogItem['title']) ?></span>
+                                            <strong><?= $catalogItem['first_proposal_price'] !== null ? 'Bs. ' . number_format((float)$catalogItem['first_proposal_price'], 2, ',', '.') : 'Consultar' ?></strong>
+                                        </a>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <p class="catalog-quote-empty-category">Todavía no hay muebles en esta categoría.</p>
+                                <?php endif; ?>
+                            </div>
+                        </details>
                     <?php endforeach; ?>
                 </div>
                 <?php if (!$catalogGroups): ?><div class="admin-module-placeholder admin-module-empty"><h2>Aún no tienes categorías de catálogo.</h2><p>Agrega tus categorías desde Actualización de datos de servicios para que aparezcan aquí.</p></div><?php endif; ?>
@@ -156,7 +181,7 @@ include __DIR__ . '/../includes/header.php';
                                     <tr>
                                         <td class="project-cell">
                                             <?php $projectCardImage = (string)($project['image_url'] ?: $project['proposal_one_url']); ?>
-                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><img src="<?= e((str_starts_with($projectCardImage, 'assets/') || str_starts_with($projectCardImage, 'image.php?')) ? '../' . $projectCardImage : $projectCardImage) ?>" alt="Editar <?= e($project['title']) ?>"></a>
+                                            <a href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><?php if ($projectCardImage !== ''): ?><img src="<?= e((str_starts_with($projectCardImage, 'assets/') || str_starts_with($projectCardImage, 'image.php?')) ? '../' . $projectCardImage : $projectCardImage) ?>" alt="Editar <?= e($project['title']) ?>"><?php else: ?><span class="project-empty-thumbnail" aria-hidden="true"></span><?php endif; ?></a>
                                             <span><a class="catalog-project-edit-link" href="catalog_quote_form.php?id=<?= (int)$project['id'] ?>&amp;categoria=<?= e($selectedGroup['slug']) ?>"><?= e($project['title']) ?></a><small><?= e($project['short_description']) ?><?php if (!empty($project['client_name']) || !empty($project['client_phone'])): ?><br>Cliente: <?= e($project['client_name']) ?> · <?= e($project['client_phone']) ?><?php endif; ?></small></span>
                                         </td>
                                         <td class="quote-price-list">

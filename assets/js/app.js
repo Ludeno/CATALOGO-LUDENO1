@@ -1,4 +1,35 @@
 const catalogCards = Array.from(document.querySelectorAll('.catalog-section .catalog-card'));
+
+const adminModuleGroup = document.getElementById('adminModuleGroup');
+if (adminModuleGroup) {
+    const savedState = localStorage.getItem('adminModuleGroupOpen');
+    if (savedState === 'true') adminModuleGroup.open = true;
+    adminModuleGroup.addEventListener('toggle', () => {
+        localStorage.setItem('adminModuleGroupOpen', String(adminModuleGroup.open));
+    });
+}
+
+const projectNameSelector = 'input[name="title"], input[name="item_title[]"]';
+const uppercaseProjectName = input => {
+    const value = input.value;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const uppercaseValue = value.toLocaleUpperCase('es');
+
+    if (uppercaseValue === value) return;
+    input.value = uppercaseValue;
+    if (start !== null && end !== null) {
+        input.setSelectionRange(Math.min(start, uppercaseValue.length), Math.min(end, uppercaseValue.length));
+    }
+};
+
+document.querySelectorAll(projectNameSelector).forEach(uppercaseProjectName);
+document.addEventListener('input', event => {
+    if (event.target instanceof HTMLInputElement && event.target.matches(projectNameSelector)) {
+        uppercaseProjectName(event.target);
+    }
+});
+
 document.querySelectorAll('input[name="client_name"]').forEach(input => {
     const capitalizeClientName = () => {
         const currentValue = input.value;

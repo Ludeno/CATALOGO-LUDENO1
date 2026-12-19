@@ -10,7 +10,12 @@ $quotationModules = [
 <aside class="admin-sidebar">
     <a class="brand admin-brand" href="index.php"><img src="<?= e($brandLogoSrc ?? '../assets/images/logo-ludeno-oficial.png') ?>" alt=""><span>Lúdeno</span></a>
     <p class="eyebrow">ADMINISTRACIÓN</p>
-    <div class="admin-module-group">
+    <details class="admin-module-group" id="adminModuleGroup">
+        <summary class="admin-module-toggle">
+            <span class="admin-module-toggle-icon" aria-hidden="true">▣</span>
+            <span class="admin-module-toggle-label">COTIZACI&#211;N DE LOS SERVICIOS</span>
+            <span class="admin-module-toggle-chevron" aria-hidden="true">⌄</span>
+        </summary>
         <nav class="admin-module-links" aria-label="Módulos de cotización">
             <?php foreach ($quotationModules as $slug => $module): ?>
                 <a class="admin-module-link<?= $activeAdminMenu === $slug ? ' active' : '' ?>" href="<?= $slug === 'service-updates' ? 'service_settings.php' : 'module.php?seccion=' . rawurlencode($slug) ?>">
@@ -19,7 +24,7 @@ $quotationModules = [
                 </a>
             <?php endforeach; ?>
         </nav>
-    </div>
+    </details>
 
     <a class="side-link" href="../index.php" target="_blank" rel="noopener noreferrer">↗ Ver catálogo público</a>
     <form method="post" action="logout.php">
